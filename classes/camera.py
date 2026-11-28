@@ -2,11 +2,11 @@ import pygame, sys
 from random import randint
 
 #quero usar isso dps para criar uma sobreposição de arvore e sprites
-    #class Tree(pygame.sprite.Sprite):
-        #def __init__(self, pos, group):
-            #super().__init__(group)
-            #self.image = pygame.image.load('graphics/tree.png').convert_alpha()
-            #self.rect = self.image.get_rect(topleft = pos)
+#class Tree(pygame.sprite.Sprite):
+    #def __init__(self, pos, group):
+        #super().__init__(group)
+        #self.image = pygame.image.load('graphics/tree.png').convert_alpha()
+        #self.rect = self.image.get_rect(topleft = pos)
 
 
 class Camera(pygame.sprite.Group):
@@ -64,7 +64,7 @@ class Camera(pygame.sprite.Group):
         for sprite in sorted(self.sprites(),key=lambda sprite:sprite.rect.bottom):
             posicao_tela = sprite.rect.topleft - self.deslocamento
             self.vista.blit(sprite.image,posicao_tela)
-
+        #Amplia a vista para ocupar a janela completa
         pygame.transform.scale(self.vista, self.superficie_tela.get_size(), self.superficie_tela)
 
 
