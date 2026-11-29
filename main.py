@@ -5,13 +5,15 @@ from interface.scream import *
 from classes.player import Player
 from classes.camera import Camera
 from classes.npcs import Casaveis
-
+from classes.inventary import Inventario
 pygame.init()
 
 todas_sprites = Camera()
 
 player = Player()
 todas_sprites.add(player)
+
+inventario=Inventario()
 
 imagem_npc = pygame.image.load(
     'sprites/rich_npc down.png'
@@ -33,11 +35,14 @@ while True:
         if event.type==QUIT:
             pygame.quit()
             exit()
-        
+
+        inventario.eventos(event)
             
     tela.fill((0,0,0))
     todas_sprites.update()
     todas_sprites.custom_draw(player)
+
+    inventario.desenhar(tela)
 
     pygame.display.update()
     tempo.tick(FPS)
