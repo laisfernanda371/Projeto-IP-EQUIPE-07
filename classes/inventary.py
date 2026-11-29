@@ -19,10 +19,10 @@ class Inventario:
     self.rect=self.hud_img.get_rect(topleft=(self.x, self.y))
 
     #Configuração dos 5 slots
-    self.tamanho_slot=74
-    espacamento=91
-    margem_esquerda=28
-    margem_topo=65
+    self.tamanho_slot=58
+    espacamento=66
+    margem_esquerda=89
+    margem_topo=67
 
     self.posicoes_slots=[(self.x+margem_esquerda+(i*espacamento),self.y+margem_topo)for i in range(5)]
 
