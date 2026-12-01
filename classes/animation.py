@@ -16,6 +16,8 @@ class AnimationTrack:
             self.sprite_height = sprite_height
             self.sprite_width = sprite_width
 
+        scale_width = self.spritesheet.get_width()//self.spritesheet.get_height()
+        self.spritesheet = pygame.transform.scale(self.spritesheet, (scale_width * sprite_width, sprite_height))
         self.reversed = reverse
         self.loop = loop
         self.frame_beats = frame_beats
@@ -71,11 +73,11 @@ class AnimationGroup:
         else:
             self.animation_dict[name] = new_track
 
-    def add_folder(self, folder_path : str, name_add = ""):  # adiciona uma pasta inteira de sprites
+    def add_folder(self, folder_path : str, name_add = "", frame_beats = 10):  # adiciona uma pasta inteira de sprites
         folder = Path(folder_path)
         path_data = [[file.stem, str(file)] for file in list(folder.iterdir())]
         for name, path in path_data:  # o nome dos AnimationTracks vão ser os nomes dos arquivos de sprite
-            self.add_animation(path, name + name_add)
+            self.add_animation(path, name + name_add, frame_beats=frame_beats)
 
     def reset_all(self):
         for name in self.animation_dict.keys():
@@ -86,6 +88,7 @@ class AnimationGroup:
 
     def roll(self, name : str):  # pede um AnimationTrack, se não for o atual, reinicia todos e roda o requerido
         if name != self.current_track:
+            if self.current_track:
+                self.animation_dict[self.current_track].reset()
             self.current_track = name
-            self.reset_all()
         return self.animation_dict[name].beat_and_get()

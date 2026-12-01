@@ -6,12 +6,15 @@ from classes.player import Player
 from classes.camera import Camera
 from classes.npcs import Casaveis
 from classes.inventary import Inventario
+from classes.inimigos import Inimigo
 pygame.init()
 
 todas_sprites = Camera()
 
 player = Player()
+enemy = Inimigo(player)
 todas_sprites.add(player)
+todas_sprites.add(enemy)
 
 inventario=Inventario()
 
