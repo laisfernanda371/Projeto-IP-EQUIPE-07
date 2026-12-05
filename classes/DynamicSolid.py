@@ -37,6 +37,10 @@ class DynamicSolid(pygame.Rect):  # NOTA: por enquanto só funciona colisões di
         else:
             self.center = self.move(back_x, back_y).center # caso de colisão de canto
 
-    def unclip_list(self, rect_list : list):  # aplica unclip a uma série de objetos sólidos
-        while self.collidelist(rect_list) != -1:
-            self.unclip(rect_list[self.collidelist(rect_list)])
+        return
+
+    def unclip_list(self, rect_list : list):    # aplica unclip a uma série de objetos sólidos
+        for rect in rect_list:
+            if rect.colliderect(self):
+                self.unclip(rect)
+
