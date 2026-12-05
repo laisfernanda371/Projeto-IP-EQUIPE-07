@@ -34,6 +34,14 @@ class Inventario:
         return True
     return False
 
+   
+  def remover_item(self):
+    item = self.slots[self.slot_selecionado]
+    if item is not None:
+      self.slots[self.slot_selecionado] = None
+      return item 
+    return None
+
   def eventos(self, event):
     if event.type==pygame.KEYDOWN:
       if event.key==pygame.K_q:
@@ -56,6 +64,10 @@ class Inventario:
         elif event.key==pygame.K_5:
           self.slot_selecionado=4
 
+        if event.key==pygame.K_r:
+          self.remover_item()
+
+          
     # Troca de slot pela rodinha do mouse (scroll), igual ao Minecraft
     elif event.type==pygame.MOUSEWHEEL:
       self.slot_selecionado=(self.slot_selecionado-event.y) % 5
