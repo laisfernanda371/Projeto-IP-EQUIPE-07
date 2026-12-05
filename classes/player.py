@@ -15,24 +15,70 @@ class Player(pygame.sprite.Sprite):
         self.velocidade = 300
         self.tamanho = tamanho_na_tela
 
+        # Altura visual padrão do personagem nos spritesheets
+        self.altura_personagem = 160
+
         # Sistema de animações
         self.animation_handler = AnimationGroup(254, 254)
-        self.animation_handler.add_folder("assets/sprites/protagonist",frame_beats=6)
+        self.animation_handler.add_folder(
+            "assets/sprites/protagonist",
+            frame_beats=10
+        )
 
         # Carrega a animação inicial
         frame = self.animation_handler.roll("idle")
+        frame = self.normalizar_frame(frame)
 
-        # Redimensiona a imagem
-        self.image = pygame.transform.scale(frame,self.tamanho)
+        self.image = pygame.transform.scale(frame, self.tamanho)
 
         # Cria o retângulo de colisão
-        self.rect = DynamicSolid(self.image.get_rect(topleft=(100, 100)))
+        self.rect = DynamicSolid(
+            self.image.get_rect(topleft=(100, 100))
+        )
+
+    
+    def normalizar_frame(self, frame):
+
+        area = frame.get_bounding_rect()
+
+        if area.width == 0 or area.height == 0:
+            return pygame.Surface(self.tamanho, pygame.SRCALPHA)
+
+        personagem = frame.subsurface(area)
+
+        # Altura visual proporcional ao padrão anterior
+        nova_altura = round(self.tamanho[1] * 160 / 254)
+
+        nova_largura = round(
+            personagem.get_width() *
+            nova_altura / personagem.get_height()
+        )
+
+        personagem = pygame.transform.scale(
+            personagem,
+            (nova_largura, nova_altura)
+        )
+
+        # Superfície final
+        resultado = pygame.Surface(
+            self.tamanho,
+            pygame.SRCALPHA
+        )
+
+        pos_x = (self.tamanho[0] - nova_largura) // 2
+        pos_y = self.tamanho[1] - nova_altura
+
+        resultado.blit(personagem, (pos_x, pos_y))
+
+        return resultado
+
 
     def update(self):
 
         teclas = pygame.key.get_pressed()
 
         novo_estado = "idle"
+        espelhar = False
 
         self.rect.velocity = pygame.Vector2(0, 0)
 
@@ -52,7 +98,8 @@ class Player(pygame.sprite.Sprite):
 
         elif teclas[pygame.K_a]:
             self.rect.velocity.x -= self.velocidade
-            novo_estado = "left"
+            novo_estado = "right"
+            espelhar = True
 
         # Atualiza a posição
         self.rect.update_pos(1 / 60)
@@ -61,5 +108,12 @@ class Player(pygame.sprite.Sprite):
         # Atualiza a animação
         frame = self.animation_handler.roll(novo_estado)
 
-        # Redimensiona cada novo frame
-        self.image = pygame.transform.scale(frame,self.tamanho)
+        # Normaliza a área ocupada pelo personagem
+        frame = self.normalizar_frame(frame)
+
+        # Espelha a animação para andar à esquerda
+        if espelhar:
+            frame = pygame.transform.flip(frame, True, False)
+
+        # Redimensiona para o tamanho definido
+        self.image = frame
