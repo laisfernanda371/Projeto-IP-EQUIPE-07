@@ -4,7 +4,8 @@ class NPC(pygame.sprite.Sprite):
     def __init__(self, nome, posicao, grupo, imagem, dialogos):
         super().__init__(grupo)
         self.nome = nome
-        self.image = imagem
+        self.tamanho = (90,90)
+        self.image = pygame.transform.scale(imagem, self.tamanho)
         self.rect = self.image.get_rect(topleft=posicao)
         
         self.dialogos = dialogos
