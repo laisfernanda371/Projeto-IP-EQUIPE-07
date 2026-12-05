@@ -8,6 +8,7 @@ from classes.camera import Camera
 from classes.npcs import Casaveis, NPC
 from classes.inventary import Inventario
 from classes.inimigos import Inimigo
+from classes.combat import Combate
 
 pygame.init()
 
@@ -27,7 +28,7 @@ while True:
 
                 player = Player()
                 todas_sprites.add(player)
-
+                combate = Combate()
                 inventario = Inventario()
 
                 imagem_npc = pygame.image.load(
@@ -60,6 +61,9 @@ while True:
 
         elif estado == "jogo":
             inventario.eventos(event)
+
+            if event.type == KEYDOWN and event.key == K_SPACE:
+                combate.atacar(Inimigo)
 
             if event.type == KEYDOWN and event.key == K_e:
                 for npc in grupo_npcs:
