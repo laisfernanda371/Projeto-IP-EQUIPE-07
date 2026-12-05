@@ -1,5 +1,4 @@
 import pygame
-import pygame
 
 class NPC(pygame.sprite.Sprite):
     def __init__(self, nome, posicao, grupo, imagem, dialogos):
