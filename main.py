@@ -28,6 +28,7 @@ while True:
             pygame.quit()
             exit()
 
+        # MENU
         if estado == "menu":
 
             if event.type == KEYDOWN and event.key == K_SPACE:
@@ -36,11 +37,14 @@ while True:
                 grupo_npcs = pygame.sprite.Group()
 
                 # PLAYER
-                player = Player(tamanho_na_tela=(75, 75))
+                player = Player(tamanho_na_tela=(90, 90))
                 todas_sprites.add(player)
 
                 # COMBATE
                 combate = Combate()
+                print("COMBATE:", combate)
+                print("TIPO:", type(combate))
+                print("MÉTODO:", combate.atacar)
 
                 # INIMIGO
                 inimigo = Inimigo(player)
@@ -49,7 +53,7 @@ while True:
                 # INVENTARIO
                 inventario = Inventario()
 
-                # CARREGAMENTO DA IMAGEM DO NPC
+                # IMAGEM DO NPC
                 imagem_npc = pygame.image.load(
                     'assets/sprites/rich_npc down.png'
                 ).convert_alpha()
@@ -78,7 +82,7 @@ while True:
                     fala_rejeicao="Oh... esse não é o anel certo para mim."
                 )
 
-                # AJUSTA O NPC AO TAMANHO DO PLAYER
+                # AJUSTA O TAMANHO DO NPC
                 rich_npc.image = pygame.transform.scale(
                     imagem_npc,
                     player.tamanho
@@ -90,12 +94,14 @@ while True:
 
                 estado = "jogo"
 
+        # JOGO
         elif estado == "jogo":
 
             inventario.eventos(event)
 
-            # ATAQUE
-            if event.type == KEYDOWN and event.key == K_SPACE:
+            # ATAQUE COM BOTÃO ESQUERDO DO MOUSE
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+
                 combate.atacar(inimigo)
 
             # CONVERSAR COM NPC
@@ -108,7 +114,7 @@ while True:
                         print(fala)
                         break
 
-
+    # DESENHO
     if estado == "menu":
 
         menu.desenhar(tela)
@@ -122,7 +128,6 @@ while True:
         todas_sprites.custom_draw(player)
 
         inventario.desenhar(tela)
-
 
     pygame.display.update()
     tempo.tick(FPS)
