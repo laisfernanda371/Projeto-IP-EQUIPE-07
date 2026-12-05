@@ -36,7 +36,7 @@ while True:
                 grupo_npcs = pygame.sprite.Group()
 
                 # PLAYER
-                player = Player(tamanho_na_tela=(25, 25))
+                player = Player(tamanho_na_tela=(75, 75))
                 todas_sprites.add(player)
 
                 # COMBATE
