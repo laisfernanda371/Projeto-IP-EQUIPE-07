@@ -12,7 +12,7 @@ class Player(pygame.sprite.Sprite):
 
         # Atributos do jogador
         self.health = 100
-        self.velocidade = 300
+        self.velocidade = 200
         self.tamanho = tamanho_na_tela
 
         # Altura visual padrão do personagem nos spritesheets
@@ -73,7 +73,7 @@ class Player(pygame.sprite.Sprite):
         return resultado
 
 
-    def update(self):
+    def update(self, dt):
 
         teclas = pygame.key.get_pressed()
 
@@ -102,7 +102,10 @@ class Player(pygame.sprite.Sprite):
             espelhar = True
 
         # Atualiza a posição
-        self.rect.update_pos(1 / 60)
+        if self.rect.velocity.length() > 0:
+            self.rect.velocity = self.rect.velocity.normalize() * self.velocidade
+
+        self.rect.update_pos(dt)
         self.rect.unclip_list([])
 
         # Atualiza a animação

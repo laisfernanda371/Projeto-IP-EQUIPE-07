@@ -12,6 +12,10 @@ from classes.npcs import Casaveis, NPC
 from classes.inventary import Inventario
 from classes.inimigos import Inimigo
 from classes.combat import Combate
+from classes.Dialogues import Dialogo
+from classes.coleta import Coletaveis
+from classes.forja import Forja
+from classes.gerenciador_coleta import GerenciadorColeta
 
 
 pygame.init()
@@ -19,8 +23,16 @@ pygame.init()
 menu = Menu()
 estado = "menu"
 
+clock = pygame.time.Clock()
+
 
 while True:
+
+    dt = clock.tick(FPS) / 1000
+
+    # =========================
+    # EVENTOS
+    # =========================
 
     for event in pygame.event.get():
 
@@ -28,7 +40,10 @@ while True:
             pygame.quit()
             exit()
 
+        # =========================
         # MENU
+        # =========================
+
         if estado == "menu":
 
             if event.type == KEYDOWN and event.key == K_SPACE:
@@ -40,18 +55,35 @@ while True:
                 player = Player(tamanho_na_tela=(90, 90))
                 todas_sprites.add(player)
 
+                # POSIÇÃO DO NPC
+                posicao_npc = (
+                    player.rect.x + 100,
+                    player.rect.y
+                )
+
                 # COMBATE
                 combate = Combate()
-                print("COMBATE:", combate)
-                print("TIPO:", type(combate))
-                print("MÉTODO:", combate.atacar)
+
+                # DIÁLOGO
+                dialogo = Dialogo()
 
                 # INIMIGO
                 inimigo = Inimigo(player)
                 todas_sprites.add(inimigo)
 
-                # INVENTARIO
+                # INVENTÁRIO
                 inventario = Inventario()
+
+                # GERENCIADOR DE COLETA
+                gerenciador_coleta = GerenciadorColeta(
+                    player,
+                    inventario,
+                    todas_sprites
+                )
+
+                # FORJA
+                forja = Forja()
+                pergunta_forja_ativa = False
 
                 # IMAGEM DO NPC
                 imagem_npc = pygame.image.load(
@@ -63,12 +95,6 @@ while True:
                     "Adoro joias que brilham como o sol...",
                     "Um anel de ouro com rubi seria perfeito para mim."
                 ]
-
-                # POSIÇÃO DO NPC
-                posicao_npc = (
-                    player.rect.x + 100,
-                    player.rect.y
-                )
 
                 # CRIAÇÃO DO NPC
                 rich_npc = Casaveis(
@@ -92,29 +118,105 @@ while True:
                     topleft=posicao_npc
                 )
 
+                # BIGORNA
+                bigorna = Coletaveis(
+                    nome="Bigorna",
+                    x=posicao_npc[0] + 120,
+                    y=posicao_npc[1],
+                    image_path="assets/sprites/Props/Bigorna.png",
+                    tilesize=45
+                )
+
+                todas_sprites.add(bigorna)
+
                 estado = "jogo"
 
         # JOGO
+
         elif estado == "jogo":
 
+            # INVENTÁRIO
             inventario.eventos(event)
 
-            # ATAQUE COM BOTÃO ESQUERDO DO MOUSE
-            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            # GERENCIADOR DE COLETA
+            gerenciador_coleta.atualizar()
 
-                combate.atacar(inimigo)
+            # INTERAÇÕES COM O MOUSE
+            if event.type == pygame.MOUSEBUTTONDOWN:
 
-            # CONVERSAR COM NPC
-            if event.type == KEYDOWN and event.key == K_e:
+                # BOTÃO ESQUERDO
+                if event.button == 1:
 
-                for npc in grupo_npcs:
+                    if dialogo.ativo:
 
-                    if npc.esta_perto(player.rect):
-                        fala = npc.conversar()
-                        print(fala)
-                        break
+                        if not pergunta_forja_ativa:
+                            dialogo.avancar()
 
+                    else:
+                        combate.atacar(inimigo)
+
+                # BOTÃO DIREITO
+                elif event.button == 3:
+
+                    dialogo.fechar()
+                    pergunta_forja_ativa = False
+
+            # TECLADO
+            if event.type == pygame.KEYDOWN:
+
+                # CONFIRMAÇÃO DA FORJA
+                if pergunta_forja_ativa:
+
+                    if event.key == pygame.K_y:
+
+                        resultado = forja.fabricar(inventario)
+
+                        print(resultado)
+
+                        pergunta_forja_ativa = False
+
+                        dialogo.iniciar([resultado])
+
+                    elif event.key == pygame.K_n:
+
+                        pergunta_forja_ativa = False
+                        dialogo.fechar()
+
+                # INTERAÇÃO COM E
+                elif event.key == pygame.K_e:
+
+                    if not dialogo.ativo:
+
+                        distancia_bigorna = pygame.Vector2(
+                            player.rect.center
+                        ).distance_to(
+                            pygame.Vector2(bigorna.rect.center)
+                        )
+
+                        # BIGORNA
+                        if distancia_bigorna <= 120:
+
+                            pergunta_forja_ativa = True
+
+                            dialogo.iniciar([
+                                "Deseja forjar um item?",
+                                "Pressione Y para confirmar ou N para cancelar."
+                            ])
+
+                        # NPC
+                        else:
+
+                            for npc in grupo_npcs:
+
+                                if npc.esta_perto(player.rect):
+
+                                    dialogo.iniciar(falas_rica)
+                                    break
+
+    # =========================
     # DESENHO
+    # =========================
+
     if estado == "menu":
 
         menu.desenhar(tela)
@@ -123,11 +225,16 @@ while True:
 
         tela.fill((0, 0, 0))
 
-        todas_sprites.update()
+        # ATUALIZA OS SPRITES
+        todas_sprites.update(dt)
 
+        # CÂMERA
         todas_sprites.custom_draw(player)
 
+        # INVENTÁRIO
         inventario.desenhar(tela)
 
+        # DIÁLOGOS
+        dialogo.desenhar(tela)
+
     pygame.display.update()
-    tempo.tick(FPS)
