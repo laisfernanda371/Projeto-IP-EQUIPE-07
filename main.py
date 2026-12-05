@@ -46,7 +46,7 @@ while True:
 
         if estado == "menu":
 
-            if event.type == KEYDOWN and event.key == K_SPACE:
+             if menu.verificar_clique(event):
 
                 todas_sprites = Camera()
                 grupo_npcs = pygame.sprite.Group()
