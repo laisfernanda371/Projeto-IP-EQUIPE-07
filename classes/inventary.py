@@ -8,7 +8,7 @@ class Inventario:
     self.aberto=False
 
     #Carrega e redmensionar hud
-    hud_original=pygame.image.load('sprites/hud.png').convert_alpha()
+    hud_original=pygame.image.load('assets/sprites/hud.png').convert_alpha()
     self.largura_hud=500
     self.altura_hud=204
     self.hud_img=pygame.transform.smoothscale(hud_original, (self.largura_hud, self.altura_hud))

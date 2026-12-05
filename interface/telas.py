@@ -3,7 +3,7 @@ from constante import LARGURA, ALTURA
 
 class Menu:
      def __init__(self):
-        self.fundo = pygame.image.load('sprites/menu.png').convert_alpha()
+        self.fundo = pygame.image.load('assets/sprites/menu.png').convert_alpha()
 
         self.fundo = pygame.transform.scale(self.fundo,(LARGURA, ALTURA))
         

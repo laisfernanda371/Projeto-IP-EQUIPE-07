@@ -24,7 +24,7 @@ class Camera(pygame.sprite.Group):
         self.half_w = self.vista.get_width() // 2
         self.half_h = self.vista.get_height() // 2
 
-        self.fundo_imagem = pygame.image.load('graphics/ground.png').convert_alpha()
+        self.fundo_imagem = pygame.image.load('assets/graphics/ground.png').convert_alpha()
         self.ground_rect = self.fundo_imagem.get_rect(topleft = (0,0))
 
     def center_target_camera(self, alvo):

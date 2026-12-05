@@ -1,8 +1,11 @@
+
 import pygame
 from pygame import *
 from sys import exit
+
 from interface.scream import *
 from interface.telas import *
+
 from classes.player import Player
 from classes.camera import Camera
 from classes.npcs import Casaveis, NPC
@@ -10,35 +13,46 @@ from classes.inventary import Inventario
 from classes.inimigos import Inimigo
 from classes.combat import Combate
 
+
 pygame.init()
 
 menu = Menu()
 estado = "menu"
 
+
 while True:
+
     for event in pygame.event.get():
+
         if event.type == QUIT:
             pygame.quit()
             exit()
 
         if estado == "menu":
+
             if event.type == KEYDOWN and event.key == K_SPACE:
+
                 todas_sprites = Camera()
                 grupo_npcs = pygame.sprite.Group()
 
-                player = Player()
+                # PLAYER
+                player = Player(tamanho_na_tela=(25, 25))
                 todas_sprites.add(player)
+
+                # COMBATE
                 combate = Combate()
+
+                # INIMIGO
+                inimigo = Inimigo(player)
+                todas_sprites.add(inimigo)
+
+                # INVENTARIO
                 inventario = Inventario()
 
+                # CARREGAMENTO DA IMAGEM DO NPC
                 imagem_npc = pygame.image.load(
-                    'sprites/rich_npc down.png'
+                    'assets/sprites/rich_npc down.png'
                 ).convert_alpha()
-
-                imagem_npc = pygame.transform.scale(
-                    imagem_npc,
-                    player.image.get_size()
-                )
 
                 falas_rica = [
                     "Olá! Meu pai é o maior comerciante da cidade.",
@@ -46,9 +60,16 @@ while True:
                     "Um anel de ouro com rubi seria perfeito para mim."
                 ]
 
+                # POSIÇÃO DO NPC
+                posicao_npc = (
+                    player.rect.x + 100,
+                    player.rect.y
+                )
+
+                # CRIAÇÃO DO NPC
                 rich_npc = Casaveis(
                     nome="Filha do comerciante",
-                    posicao=(player.rect.x + 100, player.rect.y),
+                    posicao=posicao_npc,
                     grupo=[todas_sprites, grupo_npcs],
                     imagem=imagem_npc,
                     dialogos_dicas=falas_rica,
@@ -57,31 +78,51 @@ while True:
                     fala_rejeicao="Oh... esse não é o anel certo para mim."
                 )
 
+                # AJUSTA O NPC AO TAMANHO DO PLAYER
+                rich_npc.image = pygame.transform.scale(
+                    imagem_npc,
+                    player.tamanho
+                )
+
+                rich_npc.rect = rich_npc.image.get_rect(
+                    topleft=posicao_npc
+                )
+
                 estado = "jogo"
 
         elif estado == "jogo":
+
             inventario.eventos(event)
 
+            # ATAQUE
             if event.type == KEYDOWN and event.key == K_SPACE:
-                combate.atacar(Inimigo)
+                combate.atacar(inimigo)
 
+            # CONVERSAR COM NPC
             if event.type == KEYDOWN and event.key == K_e:
+
                 for npc in grupo_npcs:
+
                     if npc.esta_perto(player.rect):
                         fala = npc.conversar()
                         print(fala)
                         break
 
+
     if estado == "menu":
+
         menu.desenhar(tela)
 
     elif estado == "jogo":
+
         tela.fill((0, 0, 0))
 
         todas_sprites.update()
+
         todas_sprites.custom_draw(player)
 
         inventario.desenhar(tela)
+
 
     pygame.display.update()
     tempo.tick(FPS)

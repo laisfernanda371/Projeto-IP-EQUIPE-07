@@ -1,44 +1,72 @@
+
 import pygame
-from interface.scream  import tela
-from classes.animation import AnimationGroup
 from classes.DynamicSolid import DynamicSolid
 
 
 class Inimigo(pygame.sprite.Sprite):
-    def __init__(self, player, tamanho_na_tela=(90, 90)):
-        super().__init__()
-        self.health = 100
-        self.velocidade = 60
 
-        self.animation_handler = AnimationGroup(254, 254)
-        self.animation_handler.add_folder("sprites/enemy", frame_beats=6) # já adicionei a pasta, é só colocar as animações
-        self.image = self.animation_handler.roll("idle")
-        self.tamanho = tamanho_na_tela
-        self.rect = DynamicSolid(self.image.get_rect(topleft=(100, 100)))
+    def __init__(self, player):
+        super().__init__()
+
+        self.health = 100
+        self.health_maxima = 100
+        self.velocidade = 60
         self.player = player
 
-    def update(self):  #movimentação do player
-        #teclas - tirei poque o inicmigo nao vai precisar usar teclado
-        
-        novo_estado = "idle"  # NOTA: quando for fazer as animações, nomear os arquivos com o nome dos estados
+        # Aparência do inimigo
+        self.tamanho = (50, 50)
+        self.cor = (255, 0, 0)
+
+        self.image = pygame.Surface(self.tamanho)
+        self.image.fill(self.cor)
+
+        # Posição inicial à direita do jogador
+        distancia_spawn = 60 * 3
+
+        spawn_x = player.rect.right + distancia_spawn
+        spawn_y = player.rect.y
+
+        self.rect = DynamicSolid(
+            self.image.get_rect(topleft=(spawn_x, spawn_y))
+        )
+
+    def update(self):
+
+        direcao = (
+            pygame.Vector2(self.player.rect.center)
+            - pygame.Vector2(self.rect.center)
+        )
+
         self.rect.velocity = pygame.Vector2(0, 0)
 
-        #moviemnto vertical
-        if self.player.rect.y > self.rect.y:    
-            self.rect.velocity.y += self.velocidade
-            novo_estado = "down"
-        elif self.player.rect.y < self.rect.y:
-            self.rect.velocity.y -= self.velocidade
-            novo_estado = "up"
+        if direcao.length() > 0:
+            direcao = direcao.normalize()
+            self.rect.velocity = direcao * self.velocidade
 
-        # movimento horizontal
-        if self.player.rect.x > self.rect.x:
-            self.rect.velocity.x += self.velocidade
-            novo_estado = "right"
-        elif self.player.rect.x < self.rect.x:
-            self.rect.velocity.x -= self.velocidade
-            novo_estado = "left"
+        self.rect.update_pos(1 / 60)
+        self.rect.unclip_list([])
 
-        self.rect.update_pos(1 / 60)  # to-do: passar a dt do relogio
-        self.rect.unclip_list([])   # to-do: passar a lista que representa paredes (Rects)
-        self.image = self.animation_handler.roll(novo_estado)
+    def atualizar_cor(self):
+
+        porcentagem_perdida = (
+            1 - self.health / self.health_maxima
+        )
+
+        verde = int(255 * porcentagem_perdida)
+        azul = int(255 * porcentagem_perdida)
+
+        self.cor = (255, verde, azul)
+        self.image.fill(self.cor)
+
+    def receber_dano(self, dano):
+
+        self.health = max(0, self.health - dano)
+
+        self.atualizar_cor()
+
+        print(f"Vida do inimigo: {self.health}")
+        print(f"Cor atual: {self.cor}")
+
+        if self.health <= 0:
+            self.kill()
+            print("Inimigo derrotado!")
