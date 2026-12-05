@@ -95,7 +95,7 @@ while True:
             inventario.eventos(event)
 
             # ATAQUE
-            if event.type == KEYDOWN and event.key == K_SPACE:
+            if event.type == pygame.MOUSEBUTTONDOWN and event.key == 1:
                 combate.atacar(inimigo)
 
             # CONVERSAR COM NPC
