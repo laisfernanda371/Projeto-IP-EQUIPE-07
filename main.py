@@ -15,6 +15,7 @@ from classes.combat import Combate
 from classes.Dialogues import Dialogo
 from classes.coleta import Coletaveis
 from classes.forja import Forja
+from classes.gerenciador_coleta import GerenciadorColeta
 
 
 pygame.init()
@@ -27,10 +28,12 @@ clock = pygame.time.Clock()
 
 while True:
 
-    # DELTA TIME
     dt = clock.tick(FPS) / 1000
 
+    # =========================
     # EVENTOS
+    # =========================
+
     for event in pygame.event.get():
 
         if event.type == QUIT:
@@ -40,6 +43,7 @@ while True:
         # =========================
         # MENU
         # =========================
+
         if estado == "menu":
 
             if event.type == KEYDOWN and event.key == K_SPACE:
@@ -69,6 +73,13 @@ while True:
 
                 # INVENTÁRIO
                 inventario = Inventario()
+
+                # GERENCIADOR DE COLETA
+                gerenciador_coleta = GerenciadorColeta(
+                    player,
+                    inventario,
+                    todas_sprites
+                )
 
                 # FORJA
                 forja = Forja()
@@ -120,13 +131,15 @@ while True:
 
                 estado = "jogo"
 
-        # =========================
         # JOGO
-        # =========================
+
         elif estado == "jogo":
 
             # INVENTÁRIO
             inventario.eventos(event)
+
+            # GERENCIADOR DE COLETA
+            gerenciador_coleta.atualizar()
 
             # INTERAÇÕES COM O MOUSE
             if event.type == pygame.MOUSEBUTTONDOWN:
@@ -136,8 +149,6 @@ while True:
 
                     if dialogo.ativo:
 
-                        # Não avança a pergunta da forja.
-                        # Y e N controlam essa interação.
                         if not pergunta_forja_ativa:
                             dialogo.avancar()
 
@@ -160,6 +171,8 @@ while True:
 
                         resultado = forja.fabricar(inventario)
 
+                        print(resultado)
+
                         pergunta_forja_ativa = False
 
                         dialogo.iniciar([resultado])
@@ -169,7 +182,7 @@ while True:
                         pergunta_forja_ativa = False
                         dialogo.fechar()
 
-                # INICIAR INTERAÇÃO
+                # INTERAÇÃO COM E
                 elif event.key == pygame.K_e:
 
                     if not dialogo.ativo:
@@ -180,7 +193,7 @@ while True:
                             pygame.Vector2(bigorna.rect.center)
                         )
 
-                        # INTERAÇÃO COM A BIGORNA
+                        # BIGORNA
                         if distancia_bigorna <= 120:
 
                             pergunta_forja_ativa = True
@@ -190,7 +203,7 @@ while True:
                                 "Pressione Y para confirmar ou N para cancelar."
                             ])
 
-                        # INTERAÇÃO COM NPC
+                        # NPC
                         else:
 
                             for npc in grupo_npcs:
