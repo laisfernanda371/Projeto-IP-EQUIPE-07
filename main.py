@@ -12,6 +12,9 @@ from classes.npcs import Casaveis, NPC
 from classes.inventary import Inventario
 from classes.inimigos import Inimigo
 from classes.combat import Combate
+from classes.Dialogues import Dialogo
+from classes.coleta import Coletaveis
+from classes.forja import Forja
 
 
 pygame.init()
@@ -19,18 +22,24 @@ pygame.init()
 menu = Menu()
 estado = "menu"
 
+clock = pygame.time.Clock()
+
 
 while True:
 
-    clock = pygame.time.Clock()
+    # DELTA TIME
+    dt = clock.tick(FPS) / 1000
 
+    # EVENTOS
     for event in pygame.event.get():
 
         if event.type == QUIT:
             pygame.quit()
             exit()
 
+        # =========================
         # MENU
+        # =========================
         if estado == "menu":
 
             if event.type == KEYDOWN and event.key == K_SPACE:
@@ -42,18 +51,28 @@ while True:
                 player = Player(tamanho_na_tela=(90, 90))
                 todas_sprites.add(player)
 
+                # POSIÇÃO DO NPC
+                posicao_npc = (
+                    player.rect.x + 100,
+                    player.rect.y
+                )
+
                 # COMBATE
                 combate = Combate()
-                print("COMBATE:", combate)
-                print("TIPO:", type(combate))
-                print("MÉTODO:", combate.atacar)
+
+                # DIÁLOGO
+                dialogo = Dialogo()
 
                 # INIMIGO
                 inimigo = Inimigo(player)
                 todas_sprites.add(inimigo)
 
-                # INVENTARIO
+                # INVENTÁRIO
                 inventario = Inventario()
+
+                # FORJA
+                forja = Forja()
+                pergunta_forja_ativa = False
 
                 # IMAGEM DO NPC
                 imagem_npc = pygame.image.load(
@@ -65,12 +84,6 @@ while True:
                     "Adoro joias que brilham como o sol...",
                     "Um anel de ouro com rubi seria perfeito para mim."
                 ]
-
-                # POSIÇÃO DO NPC
-                posicao_npc = (
-                    player.rect.x + 100,
-                    player.rect.y
-                )
 
                 # CRIAÇÃO DO NPC
                 rich_npc = Casaveis(
@@ -94,29 +107,103 @@ while True:
                     topleft=posicao_npc
                 )
 
+                # BIGORNA
+                bigorna = Coletaveis(
+                    nome="Bigorna",
+                    x=posicao_npc[0] + 120,
+                    y=posicao_npc[1],
+                    image_path="assets/sprites/Props/Bigorna.png",
+                    tilesize=45
+                )
+
+                todas_sprites.add(bigorna)
+
                 estado = "jogo"
 
+        # =========================
         # JOGO
+        # =========================
         elif estado == "jogo":
 
+            # INVENTÁRIO
             inventario.eventos(event)
 
-            # ATAQUE COM BOTÃO ESQUERDO DO MOUSE
-            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            # INTERAÇÕES COM O MOUSE
+            if event.type == pygame.MOUSEBUTTONDOWN:
 
-                combate.atacar(inimigo)
+                # BOTÃO ESQUERDO
+                if event.button == 1:
 
-            # CONVERSAR COM NPC
-            if event.type == KEYDOWN and event.key == K_e:
+                    if dialogo.ativo:
 
-                for npc in grupo_npcs:
+                        # Não avança a pergunta da forja.
+                        # Y e N controlam essa interação.
+                        if not pergunta_forja_ativa:
+                            dialogo.avancar()
 
-                    if npc.esta_perto(player.rect):
-                        fala = npc.conversar()
-                        print(fala)
-                        break
+                    else:
+                        combate.atacar(inimigo)
 
+                # BOTÃO DIREITO
+                elif event.button == 3:
+
+                    dialogo.fechar()
+                    pergunta_forja_ativa = False
+
+            # TECLADO
+            if event.type == pygame.KEYDOWN:
+
+                # CONFIRMAÇÃO DA FORJA
+                if pergunta_forja_ativa:
+
+                    if event.key == pygame.K_y:
+
+                        resultado = forja.fabricar(inventario)
+
+                        pergunta_forja_ativa = False
+
+                        dialogo.iniciar([resultado])
+
+                    elif event.key == pygame.K_n:
+
+                        pergunta_forja_ativa = False
+                        dialogo.fechar()
+
+                # INICIAR INTERAÇÃO
+                elif event.key == pygame.K_e:
+
+                    if not dialogo.ativo:
+
+                        distancia_bigorna = pygame.Vector2(
+                            player.rect.center
+                        ).distance_to(
+                            pygame.Vector2(bigorna.rect.center)
+                        )
+
+                        # INTERAÇÃO COM A BIGORNA
+                        if distancia_bigorna <= 120:
+
+                            pergunta_forja_ativa = True
+
+                            dialogo.iniciar([
+                                "Deseja forjar um item?",
+                                "Pressione Y para confirmar ou N para cancelar."
+                            ])
+
+                        # INTERAÇÃO COM NPC
+                        else:
+
+                            for npc in grupo_npcs:
+
+                                if npc.esta_perto(player.rect):
+
+                                    dialogo.iniciar(falas_rica)
+                                    break
+
+    # =========================
     # DESENHO
+    # =========================
+
     if estado == "menu":
 
         menu.desenhar(tela)
@@ -125,11 +212,16 @@ while True:
 
         tela.fill((0, 0, 0))
 
+        # ATUALIZA OS SPRITES
         todas_sprites.update(dt)
 
+        # CÂMERA
         todas_sprites.custom_draw(player)
 
+        # INVENTÁRIO
         inventario.desenhar(tela)
 
+        # DIÁLOGOS
+        dialogo.desenhar(tela)
+
     pygame.display.update()
-    dt = clock.tick(FPS) / 1000
