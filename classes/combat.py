@@ -4,29 +4,20 @@ import pygame
 class Combate:
 
     def __init__(self):
-        self.dano_jogador = 25
-        self.alcance_ataque = 60
-        self.cooldown = 500  #ms
+        self.dano = 25
+        self.alcance = 60
+        self.cooldown = 500
         self.ultimo_ataque = 0
 
-    def atacar(self, player, inimigo):
+    def atacar(self, inimigo):
 
         tempo_atual = pygame.time.get_ticks()
 
-        #verificar cooldown
         if tempo_atual - self.ultimo_ataque < self.cooldown:
             return
 
-        #verificar distância
-        distancia = pygame.math.Vector2(
-            player.rect.center
-        ).distance(inimigo.rect.center)
+        distancia = pygame.Vector2(inimigo.player.rect.center).distance_to(inimigo.rect.center)
 
-        if distancia <= self.alcance_ataque:
-
-            inimigo.vida -= self.dano_jogador
+        if distancia <= self.alcance:
+            inimigo.receber_dano(self.dano)
             self.ultimo_ataque = tempo_atual
-
-            if inimigo.vida <= 0:
-                inimigo.vida = 0
-                inimigo.vivo = False
