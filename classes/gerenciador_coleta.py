@@ -49,20 +49,22 @@ class GerenciadorColeta:
 
     def atualizar(self):
 
-        # VERIFICA SE O PLAYER PASSOU POR CIMA DE ALGUM ITEM
-        itens_coletados = pygame.sprite.spritecollide(
-            self.player,
-            self.grupo_coletaveis,
-            False
+    # REDUZ A ÁREA DE COLETA PELA METADE
+        area_coleta = self.player.rect.inflate(
+            -self.player.rect.width // 2,
+            -self.player.rect.height // 2
         )
 
-        for item in itens_coletados:
+        # VERIFICA SE O PLAYER ENCOSTOU EM ALGUM ITEM
+        for item in list(self.grupo_coletaveis):
 
-            self.inventario.adicionar_item(
-                item.nome,
-                item.image
-            )
+            if area_coleta.colliderect(item.rect):
 
-            print(f"Você coletou: {item.nome}")
+                self.inventario.adicionar_item(
+                    item.nome,
+                    item.image
+                )
 
-            item.kill()
+                print(f"Você coletou: {item.nome}")
+
+                item.kill()

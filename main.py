@@ -164,26 +164,7 @@ while True:
             # TECLADO
             if event.type == pygame.KEYDOWN:
 
-                # CONFIRMAÇÃO DA FORJA
-                if pergunta_forja_ativa:
-
-                    if event.key == pygame.K_y:
-
-                        resultado = forja.fabricar(inventario)
-
-                        print(resultado)
-
-                        pergunta_forja_ativa = False
-
-                        dialogo.iniciar([resultado])
-
-                    elif event.key == pygame.K_n:
-
-                        pergunta_forja_ativa = False
-                        dialogo.fechar()
-
-                # INTERAÇÃO COM E
-                elif event.key == pygame.K_e:
+                if event.key == pygame.K_e:
 
                     if not dialogo.ativo:
 
@@ -193,17 +174,16 @@ while True:
                             pygame.Vector2(bigorna.rect.center)
                         )
 
-                        # BIGORNA
-                        if distancia_bigorna <= 120:
+                        # INTERAÇÃO COM A BIGORNA
+                        if distancia_bigorna <= 60:
 
-                            pergunta_forja_ativa = True
+                            resultado = forja.fabricar(inventario)
 
-                            dialogo.iniciar([
-                                "Deseja forjar um item?",
-                                "Pressione Y para confirmar ou N para cancelar."
-                            ])
+                            print(resultado)
 
-                        # NPC
+                            dialogo.iniciar([resultado])
+
+                        # INTERAÇÃO COM NPC
                         else:
 
                             for npc in grupo_npcs:
