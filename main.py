@@ -22,6 +22,8 @@ estado = "menu"
 
 while True:
 
+    clock = pygame.time.Clock()
+
     for event in pygame.event.get():
 
         if event.type == QUIT:
@@ -123,11 +125,11 @@ while True:
 
         tela.fill((0, 0, 0))
 
-        todas_sprites.update()
+        todas_sprites.update(dt)
 
         todas_sprites.custom_draw(player)
 
         inventario.desenhar(tela)
 
     pygame.display.update()
-    tempo.tick(FPS)
+    dt = clock.tick(FPS) / 1000
