@@ -30,7 +30,7 @@ class Inimigo(pygame.sprite.Sprite):
             self.image.get_rect(topleft=(spawn_x, spawn_y))
         )
 
-    def update(self):
+    def update(self, dt):
 
         direcao = (
             pygame.Vector2(self.player.rect.center)
@@ -43,7 +43,7 @@ class Inimigo(pygame.sprite.Sprite):
             direcao = direcao.normalize()
             self.rect.velocity = direcao * self.velocidade
 
-        self.rect.update_pos(1 / 60)
+        self.rect.update_pos(dt)
         self.rect.unclip_list([])
 
     def atualizar_cor(self):
