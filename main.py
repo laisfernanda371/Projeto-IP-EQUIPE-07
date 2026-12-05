@@ -1,4 +1,3 @@
-
 import pygame
 from pygame import *
 from sys import exit
@@ -46,7 +45,7 @@ while True:
 
         if estado == "menu":
 
-             if menu.verificar_clique(event):
+            if menu.verificar_clique(event):
 
                 todas_sprites = Camera()
                 grupo_npcs = pygame.sprite.Group()
@@ -131,12 +130,27 @@ while True:
 
                 estado = "jogo"
 
+        # =========================
         # JOGO
+        # =========================
 
         elif estado == "jogo":
 
-            # INVENTÁRIO
-            inventario.eventos(event)
+            # INVENTÁRIO (devolve o item quando R é pressionado com inventário aberto)
+            item_dropado = inventario.eventos(event)
+
+            if item_dropado is not None:
+                novo_item = Coletaveis(
+                    nome=item_dropado["nome"],
+                    x=player.rect.x + 110,
+                    y=player.rect.y + 30,
+                    imagem_pronta=item_dropado["imagem_original"],
+                    tilesize=36
+                )
+                
+                todas_sprites.add(novo_item)
+                gerenciador_coleta.grupo_coletaveis.add(novo_item)
+
 
             # GERENCIADOR DE COLETA
             gerenciador_coleta.atualizar()
