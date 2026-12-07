@@ -167,7 +167,9 @@ while True:
                             dialogo.avancar()
 
                     else:
-                        combate.atacar(inimigo)
+                        ingrediente = combate.atacar(inimigo)
+                        if ingrediente:
+                            gerenciador_coleta.adicionar(ingrediente)
 
                 # BOTÃO DIREITO
                 elif event.button == 3:

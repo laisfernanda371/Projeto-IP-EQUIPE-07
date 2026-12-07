@@ -12,6 +12,12 @@ class Inimigo(pygame.sprite.Sprite):
         self.health_maxima = 100
         self.velocidade = 60
         self.player = player
+        self.item = {
+                "nome": "pedraambar",
+                "x": 0,
+                "y": 0,
+                "imagem": "assets/sprites/itensjogo/pedraambar.png"
+            }
 
         # Aparência do inimigo
         self.tamanho = (50, 50)
@@ -70,3 +76,8 @@ class Inimigo(pygame.sprite.Sprite):
         if self.health <= 0:
             self.kill()
             print("Inimigo derrotado!")
+            self.item["x"] = self.rect.centerx
+            self.item["y"] = self.rect.centery
+            return self.item
+        else:
+            return None

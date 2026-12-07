@@ -19,5 +19,8 @@ class Combate:
         distancia = pygame.Vector2(inimigo.player.rect.center).distance_to(inimigo.rect.center)
 
         if distancia <= self.alcance:
-            inimigo.receber_dano(self.dano)
+            item = inimigo.receber_dano(self.dano)
             self.ultimo_ataque = tempo_atual
+            return item
+        else:
+            return None
