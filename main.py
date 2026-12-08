@@ -20,6 +20,8 @@ from classes.gerenciador_coleta import GerenciadorColeta
 pygame.init()
 
 menu = Menu()
+tela_vitoria = TelaFinal('assets/sprites/vitoria.jpeg') #criando a tela 
+tela_derrota = TelaFinal('assets/sprites/derrota.jpeg')
 estado = "menu"
 
 clock = pygame.time.Clock()
@@ -179,6 +181,11 @@ while True:
 
             # TECLADO
             if event.type == pygame.KEYDOWN:
+                # TESTE (apagar depois): V = vitória, F = derrota
+                if event.key == pygame.K_v:
+                    estado = "vitoria"
+                if event.key == pygame.K_f:
+                    estado = "derrota"
 
                 if event.key == pygame.K_e:
 
@@ -208,7 +215,14 @@ while True:
 
                                     dialogo.iniciar(falas_rica)
                                     break
+         # Se o jogo está na tela de vitória perguntam se clicaram na tela caso sim ela volta para o menu (na derrota é igual)
+        elif estado == "vitoria":
+            if tela_vitoria.verificar_clique(event):
+                estado = "menu"
 
+        elif estado == "derrota":
+            if tela_derrota.verificar_clique(event):
+                estado = "menu"
     # =========================
     # DESENHO
     # =========================
@@ -232,5 +246,13 @@ while True:
 
         # DIÁLOGOS
         dialogo.desenhar(tela)
+    # Se o jogo está na tela de vitória, desenha ela
+    elif estado == "vitoria":
+        tela_vitoria.desenhar(tela)
+
+    # Se está na de derrota, desenha a de derrota
+    elif estado == "derrota":
+        tela_derrota.desenhar(tela)
+
 
     pygame.display.update()
