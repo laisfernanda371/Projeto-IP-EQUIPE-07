@@ -36,16 +36,18 @@ class GerenciadorColeta:
 
         for ingrediente in ingredientes:
 
-            item = Coletaveis(
+            self.adicionar(ingrediente)
+
+    def adicionar(self, ingrediente):
+        item = Coletaveis(
                 nome=ingrediente["nome"],
                 x=ingrediente["x"],
                 y=ingrediente["y"],
                 image_path=ingrediente["imagem"],
                 tilesize=36
-            )
-
-            self.grupo_coletaveis.add(item)
-            self.grupo_sprites.add(item)
+        )
+        self.grupo_coletaveis.add(item)
+        self.grupo_sprites.add(item)
 
     def atualizar(self):
 
