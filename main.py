@@ -35,6 +35,10 @@ while True:
     # EVENTOS
     # =========================
 
+    if estado == "jogo":
+        if player.health <= 0:
+            estado = "derrota"
+
     for event in pygame.event.get():
 
         if event.type == QUIT:

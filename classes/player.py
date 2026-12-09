@@ -15,6 +15,11 @@ class Player(pygame.sprite.Sprite):
         self.velocidade = 200
         self.tamanho = tamanho_na_tela
 
+        # reguladores de iframes (tá tudo em segundos)
+        self.itime = 1
+        self.itime_count = self.itime
+        self.damage_call = pygame.time.get_ticks()/1000
+
         # Altura visual padrão do personagem nos spritesheets
         self.altura_personagem = 160
 
@@ -120,3 +125,16 @@ class Player(pygame.sprite.Sprite):
 
         # Redimensiona para o tamanho definido
         self.image = frame
+
+
+    def receber_dano(self, dano):
+        curr_time = pygame.time.get_ticks()/1000
+        self.itime_count += curr_time - self.damage_call
+        self.damage_call = curr_time
+
+        if self.itime_count >= self.itime:
+            self.health -= dano
+            self.itime_count %= self.itime
+            print("levou {} de dano, sobrou {}".format(dano, self.health))
+        else:
+            print("ia levar {} de dano, mas você tem iframes :)".format(dano))

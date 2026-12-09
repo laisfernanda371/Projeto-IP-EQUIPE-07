@@ -1,3 +1,4 @@
+from itertools import count
 
 import pygame
 from classes.DynamicSolid import DynamicSolid
@@ -11,6 +12,12 @@ class Inimigo(pygame.sprite.Sprite):
         self.health = 100
         self.health_maxima = 100
         self.velocidade = 60
+
+        self.alcance = 100
+        self.cooldown = 0.5
+        self.count = 0
+        self.dano = 10
+
         self.player = player
         self.item = {
                 "nome": "pedraambar",
@@ -51,6 +58,15 @@ class Inimigo(pygame.sprite.Sprite):
 
         self.rect.update_pos(dt)
         self.rect.unclip_list([])
+
+        if pygame.Vector2(self.rect.center).distance_to(self.player.rect.center) <= self.alcance:
+            self.count += dt
+            if self.count >= self.cooldown:
+                self.player.receber_dano(self.dano)
+                self.count %= self.cooldown
+        else:
+            self.count = 0
+
 
     def atualizar_cor(self):
 
