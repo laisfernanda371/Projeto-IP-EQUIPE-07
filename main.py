@@ -15,9 +15,40 @@ from classes.Dialogues import Dialogo
 from classes.coleta import Coletaveis
 from classes.forja import Forja
 from classes.gerenciador_coleta import GerenciadorColeta
-
+import xml.etree.ElementTree as ET
 
 pygame.init()
+
+#Mapas
+#codigo para carregar colisao e mapa(vou criar um classe para mapas dps)
+mapa_atual = "vila"
+import xml.etree.ElementTree as ET
+
+def carregar_colisoes(caminho_tmx):
+    raiz = ET.parse(caminho_tmx).getroot()
+    rects = []
+    for grupo in raiz.iter("objectgroup"):
+        if grupo.get("name") == "colisao":
+            for o in grupo.iter("object"):
+                rects.append(pygame.Rect(
+                    float(o.get("x")), float(o.get("y")),
+                    float(o.get("width", 0)), float(o.get("height", 0))
+                ))
+    return rects
+
+COLISOES = {
+    "vila": carregar_colisoes("assets/graphics/mapas/mapa principal.tmx"),
+}
+
+def pes_do_player(r):
+    return pygame.Rect(r.x + r.w * 0.25, r.bottom - r.h * 0.25, r.w * 0.5, r.h * 0.25)
+
+def bate(player, mapa):
+    pes = pes_do_player(player.rect)
+    return any(pes.colliderect(r) for r in COLISOES[mapa])
+
+
+
 
 menu = Menu()
 #criando a tela  em forma de dicionario porque
@@ -254,8 +285,19 @@ while True:
         tela.fill((0, 0, 0))
 
         # ATUALIZA OS SPRITES
+        pos_ant = player.rect.copy()
         todas_sprites.update(dt)
 
+        # COLISÃO COM CASAS, CERCAS, ETC.
+        if bate(player, mapa_atual):
+            novo = player.rect.copy()
+            player.rect.topleft = (novo.x, pos_ant.y)      # tenta só andar em X
+            if bate(player, mapa_atual):
+                player.rect.x = pos_ant.x
+            player.rect.y = novo.y                          # tenta só andar em Y
+            if bate(player, mapa_atual):
+                player.rect.y = pos_ant.y
+                
         # CÂMERA
         todas_sprites.custom_draw(player)
 
