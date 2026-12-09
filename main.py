@@ -69,9 +69,7 @@ while True:
 
     dt = clock.tick(FPS) / 1000
 
-    # =========================
     # EVENTOS
-    # =========================
 
     if estado == "jogo":
         if player.health <= 0:
@@ -83,9 +81,7 @@ while True:
             pygame.quit()
             exit()
 
-        # =========================
         # MENU
-        # =========================
 
         if estado == "menu":
 
@@ -104,34 +100,19 @@ while True:
                     player.rect.y
                 )
 
-                # COMBATE
                 combate = Combate()
-
-                # DIÁLOGO
                 dialogo = Dialogo()
-
-                # INIMIGO
                 inimigo = Inimigo(player)
                 todas_sprites.add(inimigo)
-
-                # INVENTÁRIO
                 inventario = Inventario()
-
-                # GERENCIADOR DE COLETA
-                gerenciador_coleta = GerenciadorColeta(
-                    player,
-                    inventario,
-                    todas_sprites
-                )
+                gerenciador_coleta = GerenciadorColeta(player,inventario,todas_sprites)
 
                 # FORJA
                 forja = Forja()
                 pergunta_forja_ativa = False
 
                 # IMAGEM DO NPC
-                imagem_npc = pygame.image.load(
-                    'assets/sprites/rich_npc down.png'
-                ).convert_alpha()
+                imagem_npc = pygame.image.load('assets/sprites/rich_npc down.png').convert_alpha()
 
                 falas_rica = [
                     "Olá! Meu pai é o maior comerciante da cidade.",
@@ -164,8 +145,8 @@ while True:
                 # BIGORNA
                 bigorna = Coletaveis(
                     nome="Bigorna",
-                    x=posicao_npc[0] + 120,
-                    y=posicao_npc[1],
+                    x=1369.5,
+                    y=756,
                     image_path="assets/sprites/Props/Bigorna.png",
                     tilesize=45
                 )
@@ -174,9 +155,7 @@ while True:
 
                 estado = "jogo"
 
-        # =========================
         # JOGO
-        # =========================
 
         elif estado == "jogo":
 
@@ -196,7 +175,6 @@ while True:
                 gerenciador_coleta.grupo_coletaveis.add(novo_item)
 
 
-            # GERENCIADOR DE COLETA
             gerenciador_coleta.atualizar()
 
             # INTERAÇÕES COM O MOUSE
@@ -204,7 +182,9 @@ while True:
 
                 # BOTÃO ESQUERDO
                 if event.button == 1:
-
+                    mouse = pygame.Vector2(pygame.mouse.get_pos()) / todas_sprites.zoom
+                    coordenadas_mundo = mouse + todas_sprites.deslocamento
+                    print("Coordenadas do mundo:", coordenadas_mundo)
                     if dialogo.ativo:
 
                         if not pergunta_forja_ativa:
@@ -272,9 +252,7 @@ while True:
         elif estado == "derrota":
             if tela_derrota.verificar_clique(event):
                 estado = "menu"
-    # =========================
     # DESENHO
-    # =========================
 
     if estado == "menu":
 

@@ -1,4 +1,5 @@
 
+import random
 import pygame
 
 from classes.animation import AnimationGroup
@@ -15,20 +16,25 @@ class Player(pygame.sprite.Sprite):
         self.velocidade = 200
         self.tamanho = tamanho_na_tela
 
-        # reguladores de iframes (tá tudo em segundos)
+        # Iframes
         self.itime = 1
         self.itime_count = self.itime
-        self.damage_call = pygame.time.get_ticks()/1000
+        self.damage_call = pygame.time.get_ticks() / 1000
+
+        # Efeitos de dano
+        self.tempo_flash = 0
+        self.duracao_flash = 0.25
+
+        self.tempo_tremida = 0
+        self.duracao_tremida = 0.20
+        self.intensidade_tremida = 2
 
         # Altura visual padrão do personagem nos spritesheets
         self.altura_personagem = 160
 
         # Sistema de animações
         self.animation_handler = AnimationGroup(254, 254)
-        self.animation_handler.add_folder(
-            "assets/sprites/protagonist",
-            frame_beats=10
-        )
+        self.animation_handler.add_folder("assets/sprites/protagonist", frame_beats=10)
 
         # Carrega a animação inicial
         frame = self.animation_handler.roll("idle")
@@ -36,12 +42,9 @@ class Player(pygame.sprite.Sprite):
 
         self.image = pygame.transform.scale(frame, self.tamanho)
 
-        # Cria o retângulo de colisão
-        self.rect = DynamicSolid(
-            self.image.get_rect(topleft=(100, 100))
-        )
+        # Retângulo de colisão
+        self.rect = DynamicSolid(self.image.get_rect(topleft=(100, 100)))
 
-    
     def normalizar_frame(self, frame):
 
         area = frame.get_bounding_rect()
@@ -51,24 +54,12 @@ class Player(pygame.sprite.Sprite):
 
         personagem = frame.subsurface(area)
 
-        # Altura visual proporcional ao padrão anterior
         nova_altura = round(self.tamanho[1] * 160 / 254)
+        nova_largura = round(personagem.get_width() * nova_altura / personagem.get_height())
 
-        nova_largura = round(
-            personagem.get_width() *
-            nova_altura / personagem.get_height()
-        )
+        personagem = pygame.transform.scale(personagem, (nova_largura, nova_altura))
 
-        personagem = pygame.transform.scale(
-            personagem,
-            (nova_largura, nova_altura)
-        )
-
-        # Superfície final
-        resultado = pygame.Surface(
-            self.tamanho,
-            pygame.SRCALPHA
-        )
+        resultado = pygame.Surface(self.tamanho, pygame.SRCALPHA)
 
         pos_x = (self.tamanho[0] - nova_largura) // 2
         pos_y = self.tamanho[1] - nova_altura
@@ -77,6 +68,27 @@ class Player(pygame.sprite.Sprite):
 
         return resultado
 
+    def aplicar_efeitos_dano(self, frame, dt):
+
+        self.tempo_flash = max(0, self.tempo_flash - dt)
+        self.tempo_tremida = max(0, self.tempo_tremida - dt)
+
+        # Flash vermelho
+        if self.tempo_flash > 0:
+            frame = frame.copy()
+            frame.fill((255, 100, 100, 255), special_flags=pygame.BLEND_RGBA_MULT)
+
+        # Tremida visual
+        if self.tempo_tremida > 0:
+            deslocamento_x = random.randint(-self.intensidade_tremida, self.intensidade_tremida)
+            deslocamento_y = random.randint(-self.intensidade_tremida, self.intensidade_tremida)
+
+            superficie = pygame.Surface(self.tamanho, pygame.SRCALPHA)
+            superficie.blit(frame, (deslocamento_x, deslocamento_y))
+
+            return superficie
+
+        return frame
 
     def update(self, dt):
 
@@ -113,28 +125,31 @@ class Player(pygame.sprite.Sprite):
         self.rect.update_pos(dt)
         self.rect.unclip_list([])
 
-        # Atualiza a animação
+        # Atualiza animação
         frame = self.animation_handler.roll(novo_estado)
-
-        # Normaliza a área ocupada pelo personagem
         frame = self.normalizar_frame(frame)
 
-        # Espelha a animação para andar à esquerda
         if espelhar:
             frame = pygame.transform.flip(frame, True, False)
 
-        # Redimensiona para o tamanho definido
-        self.image = frame
-
+        # Aplica efeitos visuais
+        self.image = self.aplicar_efeitos_dano(frame, dt)
 
     def receber_dano(self, dano):
-        curr_time = pygame.time.get_ticks()/1000
+
+        curr_time = pygame.time.get_ticks() / 1000
         self.itime_count += curr_time - self.damage_call
         self.damage_call = curr_time
 
         if self.itime_count >= self.itime:
             self.health -= dano
             self.itime_count %= self.itime
+
+            # Ativa os efeitos visuais
+            self.tempo_flash = self.duracao_flash
+            self.tempo_tremida = self.duracao_tremida
+
             print("levou {} de dano, sobrou {}".format(dano, self.health))
+
         else:
             print("ia levar {} de dano, mas você tem iframes :)".format(dano))
