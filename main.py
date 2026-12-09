@@ -16,9 +16,10 @@ from classes.coleta import Coletaveis
 from classes.forja import Forja
 from classes.gerenciador_coleta import GerenciadorColeta
 import xml.etree.ElementTree as ET
-
+from classes.gerenciador_mapas import GerenciadorMapas
 pygame.init()
 
+gerenciador_mapas = GerenciadorMapas()
 #Mapas
 #codigo para carregar colisao e mapa(vou criar um classe para mapas dps)
 mapa_atual = "vila"
@@ -37,8 +38,17 @@ def carregar_colisoes(caminho_tmx):
     return rects
 
 COLISOES = {
-    "vila": carregar_colisoes("assets/graphics/mapas/mapa principal.tmx"),
+    "vila": carregar_colisoes(
+        "assets/graphics/mapas/mapa principal.tmx"
+    ),
+
+    "dungeon": carregar_colisoes(
+        "assets/graphics/mapas/dungeon.tmx"
+    )
 }
+
+ENTRADA_DUNGEON = pygame.Rect(935, 1090, 48, 30)
+SAIDA_DUNGEON = pygame.Rect(100, 100, 64, 64)
 
 def pes_do_player(r):
     return pygame.Rect(r.x + r.w * 0.25, r.bottom - r.h * 0.25, r.w * 0.5, r.h * 0.25)
@@ -275,7 +285,25 @@ while True:
             player.rect.y = novo.y                          # tenta só andar em Y
             if bate(player, mapa_atual):
                 player.rect.y = pos_ant.y
-                
+        if mapa_atual == "vila":
+            if player.rect.colliderect(ENTRADA_DUNGEON):
+
+                gerenciador_mapas.change_map(
+                    "dungeon",
+                    player,
+                    todas_sprites,
+                    (100, 100)
+                )
+        elif mapa_atual == "dungeon":
+
+            if player.rect.colliderect(SAIDA_DUNGEON):
+
+                gerenciador_mapas.change_map(
+                    "vila",
+                    player,
+                    todas_sprites,
+                    (500, 300)
+                )        
         # CÂMERA
         todas_sprites.custom_draw(player)
 
