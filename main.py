@@ -20,7 +20,14 @@ from classes.gerenciador_coleta import GerenciadorColeta
 pygame.init()
 
 menu = Menu()
-tela_vitoria = TelaFinal('assets/sprites/vitoria.jpeg') #criando a tela 
+#criando a tela  em forma de dicionario porque
+tela_vitoria =  {
+    "princesa": TelaFinal('assets/sprites/vitoria.jpeg'),
+    "camponesa": TelaFinal('assets/sprites/vitoria_camponesa.jpeg'),
+    "jonassnow": TelaFinal('assets/sprites/vitoria_jonassnow.jpeg'),
+}
+# guarda com qual noiva o jogador casou (como ainda nao tem nenhuma deixei none so que nao sei se vai funcionar ou se tem que colocar alguma)
+noiva_casada = None
 tela_derrota = TelaFinal('assets/sprites/derrota.jpeg')
 estado = "menu"
 
@@ -185,8 +192,15 @@ while True:
 
             # TECLADO
             if event.type == pygame.KEYDOWN:
-                # TESTE (apagar depois): V = vitória, F = derrota
+                # TESTE (apagar depois): V/C/J = vitória de cada noiva, F = derrota
                 if event.key == pygame.K_v:
+                    noiva_casada = "princesa"
+                    estado = "vitoria"
+                if event.key == pygame.K_c:
+                    noiva_casada = "camponesa"
+                    estado = "vitoria"
+                if event.key == pygame.K_j:
+                    noiva_casada = "jonassnow"
                     estado = "vitoria"
                 if event.key == pygame.K_f:
                     estado = "derrota"
@@ -221,7 +235,7 @@ while True:
                                     break
          # Se o jogo está na tela de vitória perguntam se clicaram na tela caso sim ela volta para o menu (na derrota é igual)
         elif estado == "vitoria":
-            if tela_vitoria.verificar_clique(event):
+            if tela_vitoria[noiva_casada].verificar_clique(event):
                 estado = "menu"
 
         elif estado == "derrota":
@@ -252,7 +266,7 @@ while True:
         dialogo.desenhar(tela)
     # Se o jogo está na tela de vitória, desenha ela
     elif estado == "vitoria":
-        tela_vitoria.desenhar(tela)
+        tela_vitoria[noiva_casada].desenhar(tela)
 
     # Se está na de derrota, desenha a de derrota
     elif estado == "derrota":
