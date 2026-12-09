@@ -38,11 +38,15 @@ class Camera(pygame.sprite.Group):
         self.deslocamento.y = max(0,min(self.deslocamento.y, max_y))
     #Para trocar de mapa
     def trocar_mapa(self, caminho):
+
         self.fundo_imagem = pygame.image.load(caminho).convert_alpha()
 
         self.ground_rect = self.fundo_imagem.get_rect(
             topleft=(0, 0)
         )
+
+        self.vista.fill((0, 0, 0))
+        self.deslocamento.update(0, 0)
     def custom_draw(self,player):
 
         #Limitação para o player não sair do mapa
