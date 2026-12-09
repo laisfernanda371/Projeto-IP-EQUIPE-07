@@ -19,9 +19,9 @@ import xml.etree.ElementTree as ET
 from classes.gerenciador_mapas import GerenciadorMapas
 pygame.init()
 
-gerenciador_mapas = GerenciadorMapas()
 #Mapas
 #codigo para carregar colisao e mapa(vou criar um classe para mapas dps)
+pode_trocar_mapa = True
 mapa_atual = "vila"
 import xml.etree.ElementTree as ET
 
@@ -98,6 +98,8 @@ while True:
             if menu.verificar_clique(event):
 
                 todas_sprites = Camera()
+                gerenciador_mapas = GerenciadorMapas(todas_sprites)
+                mapa_atual = "vila"
                 grupo_npcs = pygame.sprite.Group()
 
                 # PLAYER
@@ -113,10 +115,9 @@ while True:
                 combate = Combate()
                 dialogo = Dialogo()
                 inimigo = Inimigo(player)
-                todas_sprites.add(inimigo)
+                gerenciador_mapas.adicionar_sprite("vila", inimigo)
                 inventario = Inventario()
-                gerenciador_coleta = GerenciadorColeta(player,inventario,todas_sprites)
-
+                gerenciador_coleta = GerenciadorColeta(player, inventario, gerenciador_mapas.grupos_mapas["vila"])
                 # FORJA
                 forja = Forja()
                 pergunta_forja_ativa = False
@@ -134,7 +135,7 @@ while True:
                 rich_npc = Casaveis(
                     nome="Filha do comerciante",
                     posicao=posicao_npc,
-                    grupo=[todas_sprites, grupo_npcs],
+                    grupo=[gerenciador_mapas.grupos_mapas["vila"], grupo_npcs],
                     imagem=imagem_npc,
                     dialogos_dicas=falas_rica,
                     anel_correto="Anel de Ouro com Rubi",
@@ -161,7 +162,10 @@ while True:
                     tilesize=45
                 )
 
-                todas_sprites.add(bigorna)
+                gerenciador_mapas.adicionar_sprite("vila", bigorna)
+
+                # Ativa os sprites da vila na câmera ao iniciar o jogo
+                todas_sprites.add(gerenciador_mapas.grupos_mapas["vila"])
 
                 estado = "jogo"
 
@@ -181,7 +185,7 @@ while True:
                     tilesize=36
                 )
                 
-                todas_sprites.add(novo_item)
+                gerenciador_mapas.adicionar_sprite(mapa_atual, novo_item)
                 gerenciador_coleta.grupo_coletaveis.add(novo_item)
 
 
@@ -203,6 +207,7 @@ while True:
                     else:
                         ingrediente = combate.atacar(inimigo)
                         if ingrediente:
+                            gerenciador_coleta.grupo_sprites = gerenciador_mapas.grupos_mapas[mapa_atual]
                             gerenciador_coleta.adicionar(ingrediente)
 
                 # BOTÃO DIREITO
@@ -285,25 +290,44 @@ while True:
             player.rect.y = novo.y                          # tenta só andar em Y
             if bate(player, mapa_atual):
                 player.rect.y = pos_ant.y
-        if mapa_atual == "vila":
-            if player.rect.colliderect(ENTRADA_DUNGEON):
+        if pode_trocar_mapa:
 
-                gerenciador_mapas.change_map(
-                    "dungeon",
-                    player,
-                    todas_sprites,
-                    (100, 100)
-                )
-        elif mapa_atual == "dungeon":
+            if mapa_atual == "vila":
 
-            if player.rect.colliderect(SAIDA_DUNGEON):
+                if player.rect.colliderect(ENTRADA_DUNGEON):
 
-                gerenciador_mapas.change_map(
-                    "vila",
-                    player,
-                    todas_sprites,
-                    (500, 300)
-                )        
+                    mapa_atual = gerenciador_mapas.change_map(
+                        "dungeon",
+                        player,
+                        (65, 155)
+                    )
+
+                    pode_trocar_mapa = False
+
+            elif mapa_atual == "dungeon":
+
+                if player.rect.colliderect(SAIDA_DUNGEON):
+
+                    mapa_atual = gerenciador_mapas.change_map(
+                        "vila",
+                        player,
+                        (900, 1101.5)
+                    )
+
+                    pode_trocar_mapa = False
+
+        else:
+
+            # Só libera outra transição quando sair da região de saída
+            if mapa_atual == "vila":
+
+                if not player.rect.colliderect(ENTRADA_DUNGEON):
+                    pode_trocar_mapa = True
+
+            elif mapa_atual == "dungeon":
+
+                if not player.rect.colliderect(SAIDA_DUNGEON):
+                    pode_trocar_mapa = True
         # CÂMERA
         todas_sprites.custom_draw(player)
 
