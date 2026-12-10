@@ -9,13 +9,15 @@ class GerenciadorMapas:
 
         self.mapas = {
             "vila": "assets/graphics/ground.png",
-            "dungeon": "assets/graphics/mapas/dungeon.png"
+            "dungeon": "assets/graphics/mapas/dungeon.png",
+            "masmorra": "assets/graphics/mapas/masmorra3.png"
         }
 
-        # Cada mapa terá seu próprio grupo de sprites
+        # Cada mapa tem seu próprio grupo de sprites
         self.grupos_mapas = {
             "vila": pygame.sprite.Group(),
-            "dungeon": pygame.sprite.Group()
+            "dungeon": pygame.sprite.Group(),
+            "masmorra": pygame.sprite.Group()
         }
 
     def change_map(self, new_map, player, spawn):
