@@ -53,7 +53,8 @@ def carregar_colisoes(caminho_tmx):
 
 COLISOES = {
     "vila": carregar_colisoes("assets/graphics/mapas/mapa principal.tmx"),
-    "dungeon": carregar_colisoes("assets/graphics/mapas/dungeon.tmx")
+    "dungeon": carregar_colisoes("assets/graphics/mapas/dungeon.tmx"),
+    "masmorra": carregar_colisoes("assets/graphics/mapas/masmorra3.tmx")
 }
 
 
@@ -61,6 +62,10 @@ COLISOES = {
 ENTRADA_DUNGEON = pygame.Rect(935, 1090, 48, 30)
 SAIDA_DUNGEON = pygame.Rect(100, 100, 64, 64)
 
+PORTA_MASMORRA = pygame.Rect(1504, 690, 64, 40)   
+VOLTA_DUNGEON = (1480, 730)                       
+SPAWN_MASMORRA = (740, 70)                        
+SAIDA_MASMORRA = pygame.Rect(686, 26, 37, 39)   
 
 def pes_do_player(r):
     return pygame.Rect(r.x + r.w * 0.25, r.bottom - r.h * 0.25, r.w * 0.5, r.h * 0.25)
@@ -461,7 +466,7 @@ while True:
             if bate(player, mapa_atual):
                 player.rect.y = pos_ant.y
 
-        # TROCA DE MAPA
+                # TROCA DE MAPA
         if pode_trocar_mapa:
 
             if mapa_atual == "vila":
@@ -480,6 +485,21 @@ while True:
 
                     pode_trocar_mapa = False
 
+                elif player.rect.colliderect(PORTA_MASMORRA):
+                    mapa_atual = gerenciador_mapas.change_map("masmorra", player, SPAWN_MASMORRA)
+
+                    gerenciador_coleta.grupo_sprites = gerenciador_mapas.grupos_mapas[mapa_atual]
+
+                    pode_trocar_mapa = False
+
+            elif mapa_atual == "masmorra":
+                if player.rect.colliderect(SAIDA_MASMORRA):
+                    mapa_atual = gerenciador_mapas.change_map("dungeon", player, VOLTA_DUNGEON)
+
+                    gerenciador_coleta.grupo_sprites = gerenciador_mapas.grupos_mapas[mapa_atual]
+
+                    pode_trocar_mapa = False
+
         else:
             # LIBERA OUTRA TRANSIÇÃO SOMENTE DEPOIS DE SAIR DA REGIÃO
             if mapa_atual == "vila":
@@ -487,7 +507,11 @@ while True:
                     pode_trocar_mapa = True
 
             elif mapa_atual == "dungeon":
-                if not player.rect.colliderect(SAIDA_DUNGEON):
+                if not player.rect.colliderect(SAIDA_DUNGEON) and not player.rect.colliderect(PORTA_MASMORRA):
+                    pode_trocar_mapa = True
+
+            elif mapa_atual == "masmorra":
+                if not player.rect.colliderect(SAIDA_MASMORRA):
                     pode_trocar_mapa = True
 
         # CÂMERA
