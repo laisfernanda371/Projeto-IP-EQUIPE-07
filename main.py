@@ -150,35 +150,38 @@ while True:
                         "Adoro joias que brilham como o sol...",
                         "Um anel de ouro com rubi seria perfeito para mim."
                     ],
-                    anel_correto="Anel de Ouro com Rubi",
+                    anel_correto="anel princesa", #eu troquei o anel aqui porque nao tem anel de ouro com rubi no forja 
                     fala_casamento="É perfeito! Eu aceito me casar com você!",
-                    fala_rejeicao="Oh... esse não é o anel certo para mim."
+                    fala_rejeicao="Oh... esse não é o anel certo para mim.",
+                    etiqueta="princesa" #ir para tela de vitoria da princesa
                 )
                 rich_npc.rect.center = (867.5, 319)
 
                 # CAMPONESA
                 camponesa_npc = Casaveis(
-                    nome="",
+                    nome="Camponesa",
                     posicao=(0, 0),
                     grupo=[grupo_vila, grupo_npcs],
                     imagem=imagem_camponesa,
                     dialogos_dicas=[],
-                    anel_correto="",
-                    fala_casamento="",
-                    fala_rejeicao=""
+                    anel_correto="anel camponesa",
+                    fala_casamento="Eu aceito!",   # se alguem for rever os dialogos pode trocar isso
+                    fala_rejeicao="Esse não é o anel certo para mim.",
+                    etiqueta="camponesa" 
                 )
                 camponesa_npc.rect.center = (463, 355.5)
 
                 # JONASSNOW
                 jonassnow_npc = Casaveis(
-                    nome="",
+                    nome="Jonassnow",
                     posicao=(0, 0),
                     grupo=[grupo_vila, grupo_npcs],
                     imagem=imagem_jonassnow,
                     dialogos_dicas=[],
-                    anel_correto="",
-                    fala_casamento="",
-                    fala_rejeicao=""
+                    anel_correto="anel jonassnow",
+                    fala_casamento="Eu aceito!",
+                    fala_rejeicao="Esse não é o anel certo para mim.",
+                     etiqueta="jonassnow" 
                 )
                 jonassnow_npc.rect.center = (1395, 755.5)
 
@@ -247,21 +250,6 @@ while True:
             # TECLADO
             if event.type == pygame.KEYDOWN:
 
-                # TESTES DE VITÓRIA/DERROTA
-                if event.key == pygame.K_v:
-                    noiva_casada = "princesa"
-                    estado = "vitoria"
-
-                if event.key == pygame.K_c:
-                    noiva_casada = "camponesa"
-                    estado = "vitoria"
-
-                if event.key == pygame.K_j:
-                    noiva_casada = "jonassnow"
-                    estado = "vitoria"
-
-                if event.key == pygame.K_f:
-                    estado = "derrota"
 
                 if event.key == pygame.K_e and not dialogo.ativo:
 
@@ -279,10 +267,21 @@ while True:
 
                     # INTERAÇÃO COM NPCs
                     else:
+                        
+                        item = inventario.slots[inventario.slot_selecionado] # item que está selecionado no inventário 
                         for npc in grupo_npcs:
                             if npc.esta_perto(player.rect):
+                                # a entrega
+                                if isinstance(npc, Casaveis) and item is not None and item["nome"] in forja.receitas:      #aqui ve se o NPC é uma noiva, e se o item é um dos aneis
+                                    resultado, fala = npc.entregar_anel(item["nome"])
+
+                                    if resultado == "FINAL_CASAMENTO":
+                                        noiva_casada = npc.etiqueta  # diz qual tela de vitória mostrar (etiquetas la de cima )
+                                        estado = "vitoria"
+                                    else:
+                                        estado = "derrota"
                                 # Cada NPC usa os próprios diálogos.
-                                if npc.dialogos:
+                                elif npc.dialogos:    #troquei pelo elif porque se nao entregou o anel, conversa normal 
                                     dialogo.iniciar(npc.dialogos)
                                 break
 

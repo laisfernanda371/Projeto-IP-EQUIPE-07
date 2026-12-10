@@ -23,8 +23,10 @@ class NPC(pygame.sprite.Sprite):
 
 
 class Casaveis(NPC):
-    def __init__(self, nome, posicao, grupo, imagem, dialogos_dicas, anel_correto, fala_casamento, fala_rejeicao):
+    def __init__(self, nome, posicao, grupo, imagem, dialogos_dicas, anel_correto, fala_casamento, fala_rejeicao, etiqueta):
         super().__init__(nome, posicao, grupo, imagem, dialogos_dicas)
+         # quando a noiva aceita o jogo precisa saber qual tela  mostrar. Cada noiva guarda a etiqueta dela é a mesma usada no dicionário da tela vitoria
+        self.etiqueta = etiqueta
         
         self.anel_correto = anel_correto
         self.fala_casamento = fala_casamento
