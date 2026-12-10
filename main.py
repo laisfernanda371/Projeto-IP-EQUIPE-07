@@ -4,6 +4,7 @@ from pygame import *
 from sys import exit
 import xml.etree.ElementTree as ET
 import random
+import math
 
 from interface.scream import *
 from interface.telas import *
@@ -34,23 +35,14 @@ def carregar_colisoes(caminho_tmx):
     for grupo in raiz.iter("objectgroup"):
         if grupo.get("name") == "colisao":
             for o in grupo.iter("object"):
-                rects.append(pygame.Rect(
-                    float(o.get("x")),
-                    float(o.get("y")),
-                    float(o.get("width", 0)),
-                    float(o.get("height", 0))
-                ))
+                rects.append(pygame.Rect(float(o.get("x")), float(o.get("y")), float(o.get("width", 0)), float(o.get("height", 0))))
 
     return rects
 
 
 COLISOES = {
-    "vila": carregar_colisoes(
-        "assets/graphics/mapas/mapa principal.tmx"
-    ),
-    "dungeon": carregar_colisoes(
-        "assets/graphics/mapas/dungeon.tmx"
-    )
+    "vila": carregar_colisoes("assets/graphics/mapas/mapa principal.tmx"),
+    "dungeon": carregar_colisoes("assets/graphics/mapas/dungeon.tmx")
 }
 
 
@@ -60,12 +52,7 @@ SAIDA_DUNGEON = pygame.Rect(100, 100, 64, 64)
 
 
 def pes_do_player(r):
-    return pygame.Rect(
-        r.x + r.w * 0.25,
-        r.bottom - r.h * 0.25,
-        r.w * 0.5,
-        r.h * 0.25
-    )
+    return pygame.Rect(r.x + r.w * 0.25, r.bottom - r.h * 0.25, r.w * 0.5, r.h * 0.25)
 
 
 def bate(player, mapa):
@@ -75,10 +62,7 @@ def bate(player, mapa):
 
 # VERIFICA SE UM ITEM ESTÁ NO INVENTÁRIO
 def possui_item(inventario, nome):
-    return any(
-        slot is not None and slot.get("nome") == nome
-        for slot in inventario.slots
-    )
+    return any(slot is not None and slot.get("nome") == nome for slot in inventario.slots)
 
 
 # VERIFICA SE OS TRÊS INGREDIENTES ESTÃO NO INVENTÁRIO
@@ -89,10 +73,32 @@ def possui_ingredientes_balkior(inventario):
         "petalalunar"
     ]
 
-    return all(
-        possui_item(inventario, ingrediente)
-        for ingrediente in ingredientes
-    )
+    return all(possui_item(inventario, ingrediente) for ingrediente in ingredientes)
+
+
+# DESENHA O BRILHO DO BAÚ
+def desenhar_brilho_bau(tela, camera, posicao, tempo):
+    deslocamento = camera.deslocamento
+    zoom = camera.zoom
+
+    posicao_tela = (pygame.Vector2(posicao) - deslocamento) * zoom
+    centro = (int(posicao_tela.x - 1.5 * zoom),int(posicao_tela.y - 15 * zoom))
+
+    pulsacao = (math.sin(tempo * 0.004) + 1) / 2
+
+    superficie = pygame.Surface(tela.get_size(), pygame.SRCALPHA)
+
+    raio_externo = int((55 + pulsacao * 8) * zoom)
+    raio_medio = int((42 + pulsacao * 5) * zoom)
+    raio_interno = int((30 + pulsacao * 3) * zoom)
+
+    pygame.draw.circle(superficie, (255, 180, 40, 12), centro, raio_externo)
+    pygame.draw.circle(superficie, (255, 190, 65, 22), centro, raio_medio)
+    pygame.draw.circle(superficie, (255, 210, 100, 28), centro, raio_interno)
+
+    pygame.draw.circle(superficie, (255, 210, 100, 85), centro, raio_medio, max(1, int(2 * zoom)))
+
+    tela.blit(superficie, (0, 0))
 
 
 menu = Menu()
@@ -154,12 +160,8 @@ while True:
                     (1175, 860.5)
                 ]
 
-                # ESCOLHE DOIS ESQUELETOS DIFERENTES
-                # PARA DROPAR OS INGREDIENTES
-                indices_com_drop = random.sample(
-                    range(len(posicoes_esqueletos)),
-                    2
-                )
+                # ESCOLHE DOIS ESQUELETOS DIFERENTES PARA DROPAR OS INGREDIENTES
+                indices_com_drop = random.sample(range(len(posicoes_esqueletos)), 2)
 
                 itens_drop = [
                     "podenebulosa",
@@ -169,59 +171,35 @@ while True:
                 # ALEATORIZA QUAL INGREDIENTE FICA EM CADA ESQUELETO
                 random.shuffle(itens_drop)
 
-                drops_por_indice = dict(
-                    zip(indices_com_drop, itens_drop)
-                )
+                drops_por_indice = dict(zip(indices_com_drop, itens_drop))
 
                 inimigos = []
 
                 for indice, posicao in enumerate(posicoes_esqueletos):
-
                     drop = drops_por_indice.get(indice)
 
-                    inimigo = Inimigo(
-                        player,
-                        item_drop=drop,
-                        drop_aleatorio=None
-                    )
+                    inimigo = Inimigo(player, item_drop=drop, drop_aleatorio=None)
 
                     inimigo.rect.center = posicao
                     inimigo.pos = pygame.Vector2(inimigo.rect.topleft)
-                    inimigo.centro_patrulha = pygame.Vector2(
-                        inimigo.rect.center
-                    )
+                    inimigo.centro_patrulha = pygame.Vector2(inimigo.rect.center)
 
-                    gerenciador_mapas.adicionar_sprite(
-                        "dungeon",
-                        inimigo
-                    )
+                    gerenciador_mapas.adicionar_sprite("dungeon", inimigo)
 
                     inimigos.append(inimigo)
 
                 inventario = Inventario()
 
-                gerenciador_coleta = GerenciadorColeta(
-                    player,
-                    inventario,
-                    grupo_vila
-                )
+                gerenciador_coleta = GerenciadorColeta(player, inventario, grupo_vila)
 
                 # FORJA
                 forja = Forja()
                 pergunta_forja_ativa = False
 
                 # SPRITES NPCS
-                imagem_rich = pygame.image.load(
-                    "assets/sprites/rich_npc down.png"
-                ).convert_alpha()
-
-                imagem_camponesa = pygame.image.load(
-                    "assets/sprites/camponesa_npc.png"
-                ).convert_alpha()
-
-                imagem_jonassnow = pygame.image.load(
-                    "assets/sprites/jonassnow_npc.png"
-                ).convert_alpha()
+                imagem_rich = pygame.image.load("assets/sprites/rich_npc down.png").convert_alpha()
+                imagem_camponesa = pygame.image.load("assets/sprites/camponesa_npc.png").convert_alpha()
+                imagem_jonassnow = pygame.image.load("assets/sprites/jonassnow_npc.png").convert_alpha()
 
                 # RICH NPC
                 rich_npc = Casaveis(
@@ -267,13 +245,7 @@ while True:
                 jonassnow_npc.rect.center = (1395, 755.5)
 
                 # BIGORNA
-                bigorna = Coletaveis(
-                    nome="Bigorna",
-                    x=1346,
-                    y=678,
-                    image_path="assets/sprites/Props/Bigorna.png",
-                    tilesize=45
-                )
+                bigorna = Coletaveis(nome="Bigorna", x=1346, y=678, image_path="assets/sprites/Props/Bigorna.png", tilesize=45)
                 gerenciador_mapas.adicionar_sprite("vila", bigorna)
 
                 # ATIVA OS SPRITES DA VILA
@@ -318,10 +290,7 @@ while True:
                     tilesize=36
                 )
 
-                gerenciador_mapas.adicionar_sprite(
-                    mapa_atual,
-                    novo_item
-                )
+                gerenciador_mapas.adicionar_sprite(mapa_atual, novo_item)
 
                 gerenciador_coleta.grupo_coletaveis.add(novo_item)
 
@@ -329,13 +298,8 @@ while True:
             if event.type == pygame.MOUSEBUTTONDOWN:
 
                 if event.button == 1:
-                    mouse = pygame.Vector2(
-                        pygame.mouse.get_pos()
-                    ) / todas_sprites.zoom
-
-                    coordenadas_mundo = (
-                        mouse + todas_sprites.deslocamento
-                    )
+                    mouse = pygame.Vector2(pygame.mouse.get_pos()) / todas_sprites.zoom
+                    coordenadas_mundo = mouse + todas_sprites.deslocamento
 
                     print("Coordenadas do mundo:", coordenadas_mundo)
 
@@ -347,9 +311,7 @@ while True:
                         ingrediente = combate.atacar(inimigos)
 
                         if ingrediente:
-                            gerenciador_coleta.grupo_sprites = (
-                                gerenciador_mapas.grupos_mapas[mapa_atual]
-                            )
+                            gerenciador_coleta.grupo_sprites = gerenciador_mapas.grupos_mapas[mapa_atual]
 
                             # CRIA O ITEM NO CHÃO
                             gerenciador_coleta.adicionar(ingrediente)
@@ -382,34 +344,20 @@ while True:
                     # INTERAÇÃO COM O BAÚ
                     if mapa_atual == "dungeon" and not bau_aberto:
 
-                        distancia_bau = pygame.Vector2(
-                            player.rect.center
-                        ).distance_to(
-                            pygame.Vector2(bau_posicao)
-                        )
+                        distancia_bau = pygame.Vector2(player.rect.center).distance_to(pygame.Vector2(bau_posicao))
 
                         if distancia_bau <= bau_alcance:
 
-                            imagem_item = pygame.image.load(
-                                gerenciador_coleta.itens["olhosbalkior"]
-                            ).convert_alpha()
+                            imagem_item = pygame.image.load(gerenciador_coleta.itens["olhosbalkior"]).convert_alpha()
 
-                            adicionado = inventario.adicionar_item(
-                                "olhosbalkior",
-                                imagem_item
-                            )
+                            adicionado = inventario.adicionar_item("olhosbalkior", imagem_item)
 
                             if adicionado:
                                 bau_aberto = True
 
-                                mensagem_item = (
-                                    "Você encontrou: Olhos de Balkior!"
-                                )
+                                mensagem_item = "Você encontrou: Olhos de Balkior!"
 
-                                imagem_mensagem_item = pygame.transform.scale(
-                                    imagem_item,
-                                    (48, 48)
-                                )
+                                imagem_mensagem_item = pygame.transform.scale(imagem_item, (48, 48))
 
                                 tempo_mensagem_item = 3
 
@@ -421,11 +369,7 @@ while True:
                     # INTERAÇÃO COM A BIGORNA
                     if mapa_atual == "vila":
 
-                        distancia_bigorna = pygame.Vector2(
-                            player.rect.center
-                        ).distance_to(
-                            pygame.Vector2(bigorna.rect.center)
-                        )
+                        distancia_bigorna = pygame.Vector2(player.rect.center).distance_to(pygame.Vector2(bigorna.rect.center))
 
                         if distancia_bigorna <= 30:
                             resultado = forja.fabricar(inventario)
@@ -466,25 +410,14 @@ while True:
 
         # NOTIFICAÇÃO DOS ITENS REALMENTE COLETADOS
         for item_coletado in gerenciador_coleta.itens_coletados:
-
-            mensagem_item = (
-                f"Você encontrou: {item_coletado['nome']}!"
-            )
-
-            imagem_mensagem_item = pygame.transform.scale(
-                item_coletado["imagem"],
-                (48, 48)
-            )
-
+            mensagem_item = f"Você encontrou: {item_coletado['nome']}!"
+            imagem_mensagem_item = pygame.transform.scale(item_coletado["imagem"], (48, 48))
             tempo_mensagem_item = 3
 
         gerenciador_coleta.itens_coletados.clear()
 
         # VERIFICA SE OS TRÊS ITENS DA DUNGEON FORAM OBTIDOS
-        if (
-            not receita_balkior_desbloqueada
-            and possui_ingredientes_balkior(inventario)
-        ):
+        if not receita_balkior_desbloqueada and possui_ingredientes_balkior(inventario):
             receita_balkior_desbloqueada = True
 
             # ESPERA A NOTIFICAÇÃO DO ITEM TERMINAR + 1 SEGUNDO
@@ -494,10 +427,7 @@ while True:
 
         # CONTAGEM REGRESSIVA PARA A NOTIFICAÇÃO DA RECEITA
         if tempo_espera_receita > 0:
-            tempo_espera_receita = max(
-                0,
-                tempo_espera_receita - dt
-            )
+            tempo_espera_receita = max(0, tempo_espera_receita - dt)
 
             if tempo_espera_receita <= 0:
                 tempo_mensagem_receita = 4
@@ -520,29 +450,17 @@ while True:
 
             if mapa_atual == "vila":
                 if player.rect.colliderect(ENTRADA_DUNGEON):
-                    mapa_atual = gerenciador_mapas.change_map(
-                        "dungeon",
-                        player,
-                        (65, 155)
-                    )
+                    mapa_atual = gerenciador_mapas.change_map("dungeon", player, (65, 155))
 
-                    gerenciador_coleta.grupo_sprites = (
-                        gerenciador_mapas.grupos_mapas[mapa_atual]
-                    )
+                    gerenciador_coleta.grupo_sprites = gerenciador_mapas.grupos_mapas[mapa_atual]
 
                     pode_trocar_mapa = False
 
             elif mapa_atual == "dungeon":
                 if player.rect.colliderect(SAIDA_DUNGEON):
-                    mapa_atual = gerenciador_mapas.change_map(
-                        "vila",
-                        player,
-                        (900, 1101.5)
-                    )
+                    mapa_atual = gerenciador_mapas.change_map("vila", player, (900, 1101.5))
 
-                    gerenciador_coleta.grupo_sprites = (
-                        gerenciador_mapas.grupos_mapas[mapa_atual]
-                    )
+                    gerenciador_coleta.grupo_sprites = gerenciador_mapas.grupos_mapas[mapa_atual]
 
                     pode_trocar_mapa = False
 
@@ -559,6 +477,10 @@ while True:
         # CÂMERA
         todas_sprites.custom_draw(player)
 
+        # BRILHO DOURADO DO BAÚ
+        if mapa_atual == "dungeon" and not bau_aberto:
+            desenhar_brilho_bau(tela, todas_sprites, bau_posicao, pygame.time.get_ticks())
+
         # INVENTÁRIO
         inventario.desenhar(tela)
 
@@ -567,112 +489,43 @@ while True:
 
         # NOTIFICAÇÃO DE ITEM ENCONTRADO
         if tempo_mensagem_item > 0:
+            tempo_mensagem_item = max(0, tempo_mensagem_item - dt)
 
-            tempo_mensagem_item = max(
-                0,
-                tempo_mensagem_item - dt
-            )
-
-            texto = fonte_mensagem_item.render(
-                mensagem_item,
-                True,
-                (255, 230, 150)
-            )
+            texto = fonte_mensagem_item.render(mensagem_item, True, (255, 230, 150))
 
             espacamento = 15
 
-            largura_total = (
-                imagem_mensagem_item.get_width()
-                + espacamento
-                + texto.get_width()
-            )
+            largura_total = imagem_mensagem_item.get_width() + espacamento + texto.get_width()
+            altura_total = max(imagem_mensagem_item.get_height(), texto.get_height())
 
-            altura_total = max(
-                imagem_mensagem_item.get_height(),
-                texto.get_height()
-            )
-
-            fundo = pygame.Surface(
-                (largura_total + 40, altura_total + 24),
-                pygame.SRCALPHA
-            )
-
+            fundo = pygame.Surface((largura_total + 40, altura_total + 24), pygame.SRCALPHA)
             fundo.fill((0, 0, 0, 190))
 
-            pos_x = (
-                tela.get_width() - fundo.get_width()
-            ) // 2
-
+            pos_x = (tela.get_width() - fundo.get_width()) // 2
             pos_y = 80
 
             tela.blit(fundo, (pos_x, pos_y))
 
             # ÍCONE DO ITEM
-            tela.blit(
-                imagem_mensagem_item,
-                (
-                    pos_x + 15,
-                    pos_y + (
-                        fundo.get_height()
-                        - imagem_mensagem_item.get_height()
-                    ) // 2
-                )
-            )
+            tela.blit(imagem_mensagem_item, (pos_x + 15, pos_y + (fundo.get_height() - imagem_mensagem_item.get_height()) // 2))
 
             # NOME DO ITEM
-            tela.blit(
-                texto,
-                (
-                    pos_x + 15 + imagem_mensagem_item.get_width() + espacamento,
-                    pos_y + (
-                        fundo.get_height()
-                        - texto.get_height()
-                    ) // 2
-                )
-            )
+            tela.blit(texto, (pos_x + 15 + imagem_mensagem_item.get_width() + espacamento, pos_y + (fundo.get_height() - texto.get_height()) // 2))
 
         # NOTIFICAÇÃO ROXA: RECEITA DO ANEL BALKIOR
         if tempo_mensagem_receita > 0:
+            tempo_mensagem_receita = max(0, tempo_mensagem_receita - dt)
 
-            tempo_mensagem_receita = max(
-                0,
-                tempo_mensagem_receita - dt
-            )
+            texto_receita = fonte_mensagem_receita.render(mensagem_receita, True, (197, 139, 255))
 
-            texto_receita = fonte_mensagem_receita.render(
-                mensagem_receita,
-                True,
-                (197, 139, 255)
-            )
-
-            fundo_receita = pygame.Surface(
-                (
-                    texto_receita.get_width() + 40,
-                    texto_receita.get_height() + 24
-                ),
-                pygame.SRCALPHA
-            )
-
+            fundo_receita = pygame.Surface((texto_receita.get_width() + 40, texto_receita.get_height() + 24), pygame.SRCALPHA)
             fundo_receita.fill((25, 15, 40, 210))
 
-            pos_x_receita = (
-                tela.get_width() - fundo_receita.get_width()
-            ) // 2
-
+            pos_x_receita = (tela.get_width() - fundo_receita.get_width()) // 2
             pos_y_receita = 145
 
-            tela.blit(
-                fundo_receita,
-                (pos_x_receita, pos_y_receita)
-            )
-
-            tela.blit(
-                texto_receita,
-                (
-                    pos_x_receita + 20,
-                    pos_y_receita + 12
-                )
-            )
+            tela.blit(fundo_receita, (pos_x_receita, pos_y_receita))
+            tela.blit(texto_receita, (pos_x_receita + 20, pos_y_receita + 12))
 
     elif estado == "vitoria":
         tela_vitoria[noiva_casada].desenhar(tela)
