@@ -218,11 +218,10 @@ while True:
                     posicao=(0, 0),
                     grupo=[grupo_vila, grupo_npcs],
                     imagem=imagem_rich,
-                    dialogos_dicas=[
-                        "Olá! Meu pai é o maior comerciante da cidade.",
-                        "Adoro joias que brilham como o sol...",
-                        "Um anel de ouro com rubi seria perfeito para mim."
-                    ],
+                    dialogos_dicas=["Não quero ouro frio de mercador.",
+                                    "Se pedir minha mão, prenda com uma vinha que não cede,dourada como cabelos de elfos.",
+                                    "Uma joia que carregue a beleza da floresta.",
+                                    "Um anel que brilha como a Lua"],
                     anel_correto="Anel de Ouro com Rubi",
                     fala_casamento="É perfeito! Eu aceito me casar com você!",
                     fala_rejeicao="Oh... esse não é o anel certo para mim."
@@ -235,7 +234,10 @@ while True:
                     posicao=(0, 0),
                     grupo=[grupo_vila, grupo_npcs],
                     imagem=imagem_camponesa,
-                    dialogos_dicas=[],
+                    dialogos_dicas=["Nao sou uma mulher de flores.",
+                                    "Ja dobrei muitos metais mas nenhum e tao resistente quanto o dos anões.",
+                                    "A verdadeira riqueza esta no campo,a algo mais caro do que uma farta colheita?",
+                                    "Uma vez vi uma pedra Âmbar que parecia carregar o por do sol, amaria vê-la novamente"],
                     anel_correto="",
                     fala_casamento="",
                     fala_rejeicao=""
@@ -248,8 +250,11 @@ while True:
                     posicao=(0, 0),
                     grupo=[grupo_vila, grupo_npcs],
                     imagem=imagem_jonassnow,
-                    dialogos_dicas=[],
-                    anel_correto="",
+                    dialogos_dicas=["Do que adianta matar um dragão e não guarda um troféu?",
+                                    "Eu teria arrancado os olhos de balkior, mais brilhantes que rubis.",
+                                    "Imagine sua alma se contorcendo de ódio, chorando lágrimas de fogo!",
+                                    "Joias não me despertam nada, o único brilho que almejo e o rastro de uma nebulosa"],
+                    anel_correto="anel jonassnow",
                     fala_casamento="",
                     fala_rejeicao=""
                 )
