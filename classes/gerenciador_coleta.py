@@ -13,51 +13,58 @@ class GerenciadorColeta:
 
         self.grupo_coletaveis = pygame.sprite.Group()
 
-        ingredientes = [
-            {
-                "nome": "colheitasol",
-                "x": player.rect.x + 250,
-                "y": player.rect.y + 100,
-                "imagem": "assets/sprites/itensjogo/colheitasol.png"
-            },
-            {
-                "nome": "ligoteanao",
-                "x": player.rect.x + 450,
-                "y": player.rect.y + 150,
-                "imagem": "assets/sprites/itensjogo/ligoteanao.png"
-            },
-            {
-                "nome": "lagrimaconceito",
-                "x": player.rect.x + 650,
-                "y": player.rect.y + 100,
-                "imagem": "assets/sprites/itensjogo/lagrimaconceito.png"
-            }
-        ]
+        # Catálogo dos itens disponíveis no jogo
+        self.itens = {
+            "colheitasol": "assets/sprites/itensjogo/colheitasol.png",
+            "ligoteanao": "assets/sprites/itensjogo/ligoteanao.png",
+            "lagrimaconceito": "assets/sprites/itensjogo/lagrimaconceito.png",
+            "olhosbalkior": "assets/sprites/itensjogo/olhosbalkior.png",
+            "petalalunar": "assets/sprites/itensjogo/petalalunar.png",
+            "podenebulosa": "assets/sprites/itensjogo/podenebulosa.png",
+            "carretel": "assets/sprites/itensjogo/carretel.png",
+            "esmeralda": "assets/sprites/itensjogo/esmeralda.png",
+            "pedraambar": "assets/sprites/itensjogo/pedraambar.png"
+        }
 
-        for ingrediente in ingredientes:
-
-            self.adicionar(ingrediente)
-
+    # ADICIONA UM ITEM AO MAPA
     def adicionar(self, ingrediente):
+
         item = Coletaveis(
-                nome=ingrediente["nome"],
-                x=ingrediente["x"],
-                y=ingrediente["y"],
-                image_path=ingrediente["imagem"],
-                tilesize=36
+            nome=ingrediente["nome"],
+            x=ingrediente["x"],
+            y=ingrediente["y"],
+            image_path=ingrediente["imagem"],
+            tilesize=36
         )
+
         self.grupo_coletaveis.add(item)
         self.grupo_sprites.add(item)
 
+        return item
+
+    # CRIA UM ITEM PELO NOME E PELA POSIÇÃO
+    def adicionar_por_nome(self, nome, x, y):
+
+        if nome not in self.itens:
+            print(f"Item não encontrado: {nome}")
+            return None
+
+        ingrediente = {
+            "nome": nome,
+            "x": x,
+            "y": y,
+            "imagem": self.itens[nome]
+        }
+
+        return self.adicionar(ingrediente)
+
     def atualizar(self):
 
-    # REDUZ A ÁREA DE COLETA PELA METADE
         area_coleta = self.player.rect.inflate(
             -self.player.rect.width // 2,
             -self.player.rect.height // 2
         )
 
-        # VERIFICA SE O PLAYER ENCOSTOU EM ALGUM ITEM
         for item in list(self.grupo_coletaveis):
 
             if area_coleta.colliderect(item.rect):
