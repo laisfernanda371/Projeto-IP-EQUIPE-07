@@ -30,15 +30,26 @@ mapa_atual = "vila"
 
 def carregar_colisoes(caminho_tmx):
     raiz = ET.parse(caminho_tmx).getroot()
+    largura_tile = int(raiz.get("tilewidth"))
+    altura_tile = int(raiz.get("tileheight"))
     rects = []
 
+    # retângulos desenhados numa camada de objetos "colisao"
     for grupo in raiz.iter("objectgroup"):
         if grupo.get("name") == "colisao":
             for o in grupo.iter("object"):
                 rects.append(pygame.Rect(float(o.get("x")), float(o.get("y")), float(o.get("width", 0)), float(o.get("height", 0))))
 
-    return rects
+    # tiles pintados numa camada de blocos "colisao"
+    for camada in raiz.iter("layer"):
+        if camada.get("name") == "colisao":
+            colunas = int(camada.get("width"))
+            numeros = [int(n) for n in camada.find("data").text.replace("\n", "").split(",") if n.strip()]
+            for i, gid in enumerate(numeros):
+                if gid != 0:
+                    rects.append(pygame.Rect((i % colunas) * largura_tile, (i // colunas) * altura_tile, largura_tile, altura_tile))
 
+    return rects
 
 COLISOES = {
     "vila": carregar_colisoes("assets/graphics/mapas/mapa principal.tmx"),
