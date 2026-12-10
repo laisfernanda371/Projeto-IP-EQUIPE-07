@@ -12,7 +12,7 @@ class Player(pygame.sprite.Sprite):
         super().__init__()
 
         # Atributos do jogador
-        self.health = 100
+        self.health = 500
         self.velocidade = 200
         self.tamanho = tamanho_na_tela
 

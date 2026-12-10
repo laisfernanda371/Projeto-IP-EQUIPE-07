@@ -13,7 +13,9 @@ class GerenciadorColeta:
 
         self.grupo_coletaveis = pygame.sprite.Group()
 
-        # Catálogo dos itens disponíveis no jogo
+        # Itens coletados aguardando notificação no main.py
+        self.itens_coletados = []
+
         self.itens = {
             "colheitasol": "assets/sprites/itensjogo/colheitasol.png",
             "ligoteanao": "assets/sprites/itensjogo/ligoteanao.png",
@@ -58,6 +60,7 @@ class GerenciadorColeta:
 
         return self.adicionar(ingrediente)
 
+    # ATUALIZA A COLETA
     def atualizar(self):
 
         area_coleta = self.player.rect.inflate(
@@ -69,11 +72,20 @@ class GerenciadorColeta:
 
             if area_coleta.colliderect(item.rect):
 
-                self.inventario.adicionar_item(
+                adicionado = self.inventario.adicionar_item(
                     item.nome,
                     item.image
                 )
 
-                print(f"Você coletou: {item.nome}")
+                if adicionado:
+                    print(f"Você coletou: {item.nome}")
 
-                item.kill()
+                    self.itens_coletados.append({
+                        "nome": item.nome,
+                        "imagem": item.image
+                    })
+
+                    item.kill()
+
+                else:
+                    print("Inventário cheio! O item continua no chão.")
