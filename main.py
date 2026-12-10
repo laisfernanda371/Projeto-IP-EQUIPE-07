@@ -119,8 +119,36 @@ while True:
                 combate = Combate()
                 dialogo = Dialogo()
 
-                inimigo = Inimigo(player)
-                gerenciador_mapas.adicionar_sprite("vila", inimigo)
+                # POSICOES DOS ESQUELETOS NA DUNGEON
+                # POSICOES DOS ESQUELETOS NA DUNGEON
+                posicoes_esqueletos = [
+                    (810, 230),
+                    (600.5, 500.5),
+                    (948, 382),
+                    (1098, 191.5),
+                    (1525.5, 879),
+                    (1221.5, 84),
+                    (1155.5, 898)
+                ]
+
+                inimigos = []
+
+                for posicao in posicoes_esqueletos:
+                    inimigo = Inimigo(player)
+
+                    # Define a posição desejada pelo centro do sprite
+                    inimigo.rect.center = posicao
+
+                    # Sincroniza a posição usada pela IA
+                    inimigo.pos = pygame.Vector2(inimigo.rect.topleft)
+
+                    # Atualiza o centro da área de patrulha
+                    inimigo.centro_patrulha = pygame.Vector2(inimigo.rect.center)
+
+                    # Adiciona à dungeon
+                    gerenciador_mapas.adicionar_sprite("dungeon", inimigo)
+
+                    inimigos.append(inimigo)
 
                 inventario = Inventario()
                 gerenciador_coleta = GerenciadorColeta(
@@ -206,8 +234,8 @@ while True:
             if item_dropado is not None:
                 novo_item = Coletaveis(
                     nome=item_dropado["nome"],
-                    x=player.rect.x + 110,
-                    y=player.rect.y + 30,
+                    x=player.rect.x + 150,
+                    y=player.rect.y + 50,
                     imagem_pronta=item_dropado["imagem_original"],
                     tilesize=36
                 )
