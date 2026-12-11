@@ -1,4 +1,3 @@
-
 import pygame
 from pygame import *
 from sys import exit
@@ -81,15 +80,9 @@ def possui_item(inventario, nome):
     return any(slot is not None and slot.get("nome") == nome for slot in inventario.slots)
 
 
-# VERIFICA SE OS TRÊS INGREDIENTES ESTÃO NO INVENTÁRIO
-def possui_ingredientes_balkior(inventario):
-    ingredientes = [
-        "olhosbalkior",
-        "podenebulosa",
-        "petalalunar"
-    ]
-
-    return all(possui_item(inventario, ingrediente) for ingrediente in ingredientes)
+# VERIFICA SE OS INGREDIENTES DE QUALQUER LISTA ESTÃO NO INVENTÁRIO
+def possui_ingredientes(inventario, lista_ingredientes):
+    return all(possui_item(inventario, ingrediente) for ingrediente in lista_ingredientes)
 
 
 # DESENHA O BRILHO DO BAÚ
@@ -131,7 +124,6 @@ estado = "menu"
 
 clock = pygame.time.Clock()
 
-
 while True:
     dt = clock.tick(FPS) / 1000
 
@@ -142,7 +134,7 @@ while True:
 
     for event in pygame.event.get():
 
-        if event.type == QUIT:
+        if event.type == pygame.QUIT:
             pygame.quit()
             exit()
 
@@ -154,6 +146,17 @@ while True:
                 gerenciador_mapas = GerenciadorMapas(todas_sprites)
                 mapa_atual = "vila"
                 pode_trocar_mapa = True
+
+                # BOTÕES DA ENTRADA DA DUNGEON (TEXTO: [ masmorra ] À ESQUERDA, [ dungeon ] À DIREITA)
+                menu_dungeon_ativo = False
+                fonte_botoes = pygame.font.Font(None, 36)
+
+                largura_tela, altura_tela = tela.get_size()
+                rect_btn_masmorra = pygame.Rect(0, 0, 170, 50)
+                rect_btn_masmorra.center = (largura_tela // 2 - 110, altura_tela // 2)
+
+                rect_btn_dungeon = pygame.Rect(0, 0, 170, 50)
+                rect_btn_dungeon.center = (largura_tela // 2 + 110, altura_tela // 2)
 
                 grupo_npcs = pygame.sprite.Group()
                 grupo_vila = gerenciador_mapas.grupos_mapas["vila"]
@@ -188,6 +191,8 @@ while True:
                 random.shuffle(itens_drop)
 
                 drops_por_indice = dict(zip(indices_com_drop, itens_drop))
+                print("Esqueletos sorteados com drop:", drops_por_indice)
+
 
                 inimigos = []
 
@@ -284,15 +289,15 @@ while True:
                 fonte_mensagem_item = pygame.font.Font(None, 36)
 
                 # NOTIFICAÇÃO DE RECEITA DESBLOQUEADA
-                mensagem_receita = "Você pode criar o Anel Balkior!"
+                mensagem_receita = ""
                 tempo_mensagem_receita = 0
                 fonte_mensagem_receita = pygame.font.Font(None, 36)
 
                 # ESPERA PARA MOSTRAR A RECEITA
                 tempo_espera_receita = 0
 
-                # CONTROLE DA RECEITA
-                receita_balkior_desbloqueada = False
+                # CONTROLE DAS RECEITAS DESBLOQUEADAS (TODAS AS RECEITAS DA FORJA)
+                receitas_desbloqueadas = set()
 
                 estado = "jogo"
 
@@ -324,7 +329,20 @@ while True:
 
                     print("Coordenadas do mundo:", coordenadas_mundo)
 
-                    if dialogo.ativo:
+                    if menu_dungeon_ativo:
+                        if rect_btn_dungeon.collidepoint(event.pos):
+                            mapa_atual = gerenciador_mapas.change_map("dungeon", player, (65, 155))
+                            gerenciador_coleta.grupo_sprites = gerenciador_mapas.grupos_mapas[mapa_atual]
+                            menu_dungeon_ativo = False
+                            pode_trocar_mapa = False
+
+                        elif rect_btn_masmorra.collidepoint(event.pos):
+                            mapa_atual = gerenciador_mapas.change_map("masmorra", player, SPAWN_MASMORRA)
+                            gerenciador_coleta.grupo_sprites = gerenciador_mapas.grupos_mapas[mapa_atual]
+                            menu_dungeon_ativo = False
+                            pode_trocar_mapa = False
+
+                    elif dialogo.ativo:
                         if not pergunta_forja_ativa:
                             dialogo.avancar()
 
@@ -340,6 +358,7 @@ while True:
                 elif event.button == 3:
                     dialogo.fechar()
                     pergunta_forja_ativa = False
+                    menu_dungeon_ativo = False
 
             # TECLADO
             if event.type == pygame.KEYDOWN:
@@ -437,14 +456,16 @@ while True:
 
         gerenciador_coleta.itens_coletados.clear()
 
-        # VERIFICA SE OS TRÊS ITENS DA DUNGEON FORAM OBTIDOS
-        if not receita_balkior_desbloqueada and possui_ingredientes_balkior(inventario):
-            receita_balkior_desbloqueada = True
+        # VERIFICA SE OS TRÊS ITENS DE QUALQUER RECEITA FORAM OBTIDOS
+        for nome_anel, dados in forja.receitas.items():
+            if nome_anel not in receitas_desbloqueadas and possui_ingredientes(inventario, dados["ingredientes"]):
+                receitas_desbloqueadas.add(nome_anel)
+                mensagem_receita = f"Você pode criar o {nome_anel.title()}!"
 
-            # ESPERA A NOTIFICAÇÃO DO ITEM TERMINAR + 1 SEGUNDO
-            tempo_espera_receita = tempo_mensagem_item + 1
+                # ESPERA A NOTIFICAÇÃO DO ITEM TERMINAR + 1 SEGUNDO
+                tempo_espera_receita = tempo_mensagem_item + 1
 
-            print("Receita do Anel Balkior desbloqueada!")
+                print(f"Receita do {nome_anel.title()} desbloqueada!")
 
         # CONTAGEM REGRESSIVA PARA A NOTIFICAÇÃO DA RECEITA
         if tempo_espera_receita > 0:
@@ -466,18 +487,18 @@ while True:
             if bate(player, mapa_atual):
                 player.rect.y = pos_ant.y
 
-                # TROCA DE MAPA
-        if pode_trocar_mapa:
+        # TROCA DE MAPA
+        if mapa_atual == "vila":
+            if player.rect.colliderect(ENTRADA_DUNGEON):
+                if pode_trocar_mapa:
+                    menu_dungeon_ativo = True
+            else:
+                menu_dungeon_ativo = False
+                pode_trocar_mapa = True
 
-            if mapa_atual == "vila":
-                if player.rect.colliderect(ENTRADA_DUNGEON):
-                    mapa_atual = gerenciador_mapas.change_map("dungeon", player, (65, 155))
+        elif pode_trocar_mapa:
 
-                    gerenciador_coleta.grupo_sprites = gerenciador_mapas.grupos_mapas[mapa_atual]
-
-                    pode_trocar_mapa = False
-
-            elif mapa_atual == "dungeon":
+            if mapa_atual == "dungeon":
                 if player.rect.colliderect(SAIDA_DUNGEON):
                     mapa_atual = gerenciador_mapas.change_map("vila", player, (900, 1101.5))
 
@@ -502,11 +523,7 @@ while True:
 
         else:
             # LIBERA OUTRA TRANSIÇÃO SOMENTE DEPOIS DE SAIR DA REGIÃO
-            if mapa_atual == "vila":
-                if not player.rect.colliderect(ENTRADA_DUNGEON):
-                    pode_trocar_mapa = True
-
-            elif mapa_atual == "dungeon":
+            if mapa_atual == "dungeon":
                 if not player.rect.colliderect(SAIDA_DUNGEON) and not player.rect.colliderect(PORTA_MASMORRA):
                     pode_trocar_mapa = True
 
@@ -523,6 +540,20 @@ while True:
 
         # INVENTÁRIO
         inventario.desenhar(tela)
+
+        # BOTÕES DE ESCOLHA NA ENTRADA DA DUNGEON
+        if menu_dungeon_ativo:
+            # Botão [ masmorra ] (lado esquerdo)
+            pygame.draw.rect(tela, (25, 25, 45), rect_btn_masmorra, border_radius=8)
+            pygame.draw.rect(tela, (120, 180, 255), rect_btn_masmorra, 2, border_radius=8)
+            txt_masmorra = fonte_botoes.render("[ masmorra ]", True, (255, 255, 255))
+            tela.blit(txt_masmorra, txt_masmorra.get_rect(center=rect_btn_masmorra.center))
+
+            # Botão [ dungeon ] (lado direito)
+            pygame.draw.rect(tela, (45, 20, 25), rect_btn_dungeon, border_radius=8)
+            pygame.draw.rect(tela, (255, 110, 110), rect_btn_dungeon, 2, border_radius=8)
+            txt_dungeon = fonte_botoes.render("[ dungeon ]", True, (255, 255, 255))
+            tela.blit(txt_dungeon, txt_dungeon.get_rect(center=rect_btn_dungeon.center))
 
         # DIÁLOGOS
         dialogo.desenhar(tela)
@@ -552,7 +583,7 @@ while True:
             # NOME DO ITEM
             tela.blit(texto, (pos_x + 15 + imagem_mensagem_item.get_width() + espacamento, pos_y + (fundo.get_height() - texto.get_height()) // 2))
 
-        # NOTIFICAÇÃO ROXA: RECEITA DO ANEL BALKIOR
+        # NOTIFICAÇÃO ROXA: RECEITA DESBLOQUEADA
         if tempo_mensagem_receita > 0:
             tempo_mensagem_receita = max(0, tempo_mensagem_receita - dt)
 
