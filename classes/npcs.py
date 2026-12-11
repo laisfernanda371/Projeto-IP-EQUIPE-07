@@ -6,6 +6,15 @@ class NPC(pygame.sprite.Sprite):
         self.nome = nome
         self.tamanho = (90,90)
         self.image = pygame.transform.scale(imagem, self.tamanho)
+
+        largura_original, altura_original = imagem.get_size()
+        escala = min(90 / largura_original, 90 / altura_original)
+
+        nova_largura = int(largura_original * escala)
+        nova_altura = int(altura_original * escala)
+
+
+        self.image = pygame.transform.scale(imagem, self.tamanho)
         self.rect = self.image.get_rect(topleft=posicao)
         
         self.dialogos = dialogos

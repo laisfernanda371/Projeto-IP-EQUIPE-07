@@ -36,6 +36,12 @@ class Player(pygame.sprite.Sprite):
         self.animation_handler = AnimationGroup(254, 254)
         self.animation_handler.add_folder("assets/sprites/protagonist", frame_beats=10)
 
+         # Sobrescreve a animação com 8 frames (troque "up" por "down" se o seu arquivo for down.png)
+        if "up" in self.animation_handler.animation_dict:
+            self.animation_handler.add_animation("assets/sprites/protagonist/up.png", name="up", frame_beats=10, total_frames=8)
+        if "down" in self.animation_handler.animation_dict:
+            self.animation_handler.add_animation("assets/sprites/protagonist/down.png", name="down", frame_beats=10, total_frames=8)
+    
         # Carrega a animação inicial
         frame = self.animation_handler.roll("idle")
         frame = self.normalizar_frame(frame)
