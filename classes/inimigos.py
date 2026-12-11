@@ -396,6 +396,7 @@ class Inimigo(pygame.sprite.Sprite):
             self.health - dano
         )
 
+        pygame.mixer.Sound("assets/music/acerto_pillager.wav").play()
         self.tempo_flash = self.duracao_flash
         self.tempo_tremor = self.duracao_tremor
 
