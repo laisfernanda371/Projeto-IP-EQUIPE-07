@@ -24,8 +24,8 @@ from classes.gerenciador_mapas import GerenciadorMapas
 pygame.init()
 
 #TRILHA SONORA
-pygame.mixer.music.load("assets/music/trilha_sonora.mp3")
-pygame.mixer.music.set_volume(0.17)
+pygame.mixer.music.load("assets/music/crafting_game_music.mp3")
+pygame.mixer.music.set_volume(0.5)
 pygame.mixer.music.play(-1)
 
 # MAPAS
