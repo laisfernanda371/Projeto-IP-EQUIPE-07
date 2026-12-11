@@ -38,7 +38,7 @@ class Forja:
                 )
             },
 
-            "anel jonassnow": {
+            "Anel Balkior": {
                 "ingredientes": [
                     "olhosbalkior",
                     "podenebulosa",
@@ -54,33 +54,30 @@ class Forja:
             }
         }
 
-
     def fabricar(self, inventario):
 
-        # Lista os nomes dos itens presentes no inventário
+        # NOMES DOS ITENS NO INVENTÁRIO
         itens_no_inv = [
             slot["nome"]
             for slot in inventario.slots
             if slot is not None
         ]
 
-        # Verifica cada receita
+        # VERIFICA TODAS AS RECEITAS
         for nome_anel, dados in self.receitas.items():
 
             ingredientes = dados["ingredientes"]
 
-            # Verifica se possui todos os ingredientes
+            # VERIFICA SE POSSUI TODOS OS INGREDIENTES
             if all(
-                item in itens_no_inv
-                for item in ingredientes
+                ingrediente in itens_no_inv
+                for ingrediente in ingredientes
             ):
 
-                # Remove os ingredientes utilizados
+                # REMOVE OS INGREDIENTES
                 for ingrediente in ingredientes:
 
-                    for i in range(len(inventario.slots)):
-
-                        slot = inventario.slots[i]
+                    for i, slot in enumerate(inventario.slots):
 
                         if (
                             slot is not None
@@ -90,7 +87,7 @@ class Forja:
                             inventario.slots[i] = None
                             break
 
-                # Adiciona o anel ao inventário
+                # ADICIONA O ANEL FABRICADO
                 inventario.adicionar_item(
                     nome_anel,
                     dados["imagem"]
@@ -98,5 +95,5 @@ class Forja:
 
                 return f"Você fabricou: {nome_anel}!"
 
-        # Caso não tenha os ingredientes
-        return "Você ainda não tem os 3 itens necessários para um anel."
+        # NENHUMA RECEITA DISPONÍVEL
+        return "Nenhum item pra forjar, dê uma volta."

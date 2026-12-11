@@ -12,7 +12,9 @@ class Inimigo(pygame.sprite.Sprite):
         item_drop=None,
         drop_aleatorio="petalalunar",
         chance_drop=0.30,
-        drop_garantido_aleatorio=False
+        drop_garantido_aleatorio=False,
+        colisoes=None,
+        item_drops=None
     ):
         super().__init__()
 
@@ -24,29 +26,36 @@ class Inimigo(pygame.sprite.Sprite):
         self.velocidade_patrulha = 30
 
         self.player = player
+        self.colisoes = colisoes if colisoes is not None else []
 
         self.alcance = 35
         self.dano = 10
         self.cooldown_ataque = 1.8
         self.timer_cooldown = 0
 
-        # DROP GARANTIDO ESPECÍFICO
-        self.item = None
+        if item_drops is not None:
+            nomes_drops = list(item_drops)
+        elif item_drop is not None:
+            nomes_drops = [item_drop]
+        else:
+            nomes_drops = []
 
-        if item_drop is not None:
-            self.item = {
-                "nome": item_drop,
+        self.itens = [
+            {
+                "nome": nome,
                 "x": 0,
                 "y": 0,
-                "imagem": f"assets/sprites/itensjogo/{item_drop}.png"
+                "imagem": f"assets/sprites/itensjogo/{nome}.png"
             }
+            for nome in nomes_drops
+        ]
 
-        # DROP DE PÉTALA
+        self.item = self.itens[0] if self.itens else None
+
         self.drop_aleatorio = drop_aleatorio
         self.chance_drop = chance_drop
         self.drop_garantido_aleatorio = drop_garantido_aleatorio
 
-        # SPRITE
         caminho_sprite = "assets/sprites/Inimigos/Skeleton.png"
         imagem_original = pygame.image.load(
             caminho_sprite
@@ -74,28 +83,23 @@ class Inimigo(pygame.sprite.Sprite):
 
         self.pos = pygame.Vector2(self.rect.topleft)
 
-        # EFEITOS DE DANO
         self.tempo_flash = 0
         self.tempo_tremor = 0
         self.duracao_flash = 0.25
         self.duracao_tremor = 0.20
         self.intensidade_tremor = 2
 
-        # DETECÇÃO DO JOGADOR
         self.multiplicador_visao = 2
         self.range_visao = player.rect.width * self.multiplicador_visao
         self.detectando_player = False
 
-        # ÁREA CIRCULAR DE PATRULHA
         self.centro_patrulha = pygame.Vector2(self.rect.center)
         self.raio_patrulha = player.rect.width * 3
 
-        # PATRULHA
         self.estado_patrulha = "parado"
         self.direcao_patrulha = pygame.Vector2(0, 0)
         self.timer_patrulha = 0
 
-        # INVESTIDA
         self.estado = "normal"
         self.posicao_retorno = pygame.Vector2(0, 0)
         self.direcao_investida = pygame.Vector2(0, 0)
@@ -104,6 +108,69 @@ class Inimigo(pygame.sprite.Sprite):
         self.distancia_restante = 0
         self.velocidade_investida = 300
         self.velocidade_retorno = 300
+
+    def hitbox_colisao(self, rect=None):
+        if rect is None:
+            rect = self.rect
+
+        return pygame.Rect(
+            rect.x + int(rect.width * 0.25),
+            rect.bottom - int(rect.height * 0.25),
+            max(1, int(rect.width * 0.5)),
+            max(1, int(rect.height * 0.25))
+        )
+
+    def mover_com_colisoes(self, movimento):
+        movimento = pygame.Vector2(movimento)
+        movimento_real = pygame.Vector2(0, 0)
+
+        for eixo in ("x", "y"):
+
+            deslocamento = movimento.x if eixo == "x" else movimento.y
+
+            if deslocamento == 0:
+                continue
+
+            posicao_anterior = (
+                self.pos.x if eixo == "x" else self.pos.y
+            )
+
+            if eixo == "x":
+                self.pos.x += deslocamento
+            else:
+                self.pos.y += deslocamento
+
+            self.rect.topleft = (
+                round(self.pos.x),
+                round(self.pos.y)
+            )
+
+            hitbox = self.hitbox_colisao()
+
+            colidiu = any(
+                hitbox.colliderect(obstaculo)
+                for obstaculo in self.colisoes
+            )
+
+            if colidiu:
+
+                if eixo == "x":
+                    self.pos.x = posicao_anterior
+                else:
+                    self.pos.y = posicao_anterior
+
+                self.rect.topleft = (
+                    round(self.pos.x),
+                    round(self.pos.y)
+                )
+
+            else:
+                if eixo == "x":
+                    movimento_real.x = self.pos.x - posicao_anterior
+                else:
+                    movimento_real.y = self.pos.y - posicao_anterior
+
+        return movimento_real
 
     def nova_direcao_patrulha(self):
         angulo = random.uniform(0, 360)
@@ -151,15 +218,19 @@ class Inimigo(pygame.sprite.Sprite):
                 )
 
                 if direcao_centro.length_squared() > 0:
-                    self.direcao_patrulha = (
-                        direcao_centro.normalize()
-                    )
+                    self.direcao_patrulha = direcao_centro.normalize()
 
-            self.pos += (
+            movimento = (
                 self.direcao_patrulha
                 * self.velocidade_patrulha
                 * dt
             )
+
+            movimento_real = self.mover_com_colisoes(movimento)
+
+            if movimento_real.length_squared() == 0:
+                self.estado_patrulha = "parado"
+                self.timer_patrulha = random.uniform(0.8, 1.8)
 
     def iniciar_investida(self, direcao):
         self.estado = "investindo"
@@ -174,10 +245,17 @@ class Inimigo(pygame.sprite.Sprite):
             self.distancia_restante
         )
 
-        self.pos += self.direcao_investida * movimento
-        self.distancia_restante -= movimento
+        deslocamento = self.direcao_investida * movimento
 
-        if self.distancia_restante <= 0:
+        movimento_real = self.mover_com_colisoes(deslocamento)
+
+        self.distancia_restante -= movimento_real.length()
+
+        bloqueado = (
+            movimento_real.length() + 0.01 < deslocamento.length()
+        )
+
+        if self.distancia_restante <= 0 or bloqueado:
 
             hitbox = self.rect.inflate(20, 20)
 
@@ -189,14 +267,29 @@ class Inimigo(pygame.sprite.Sprite):
     def atualizar_retorno(self, dt):
         diferenca = self.posicao_retorno - self.pos
         distancia = diferenca.length()
-        movimento = self.velocidade_retorno * dt
 
-        if distancia <= movimento:
-            self.pos = self.posicao_retorno.copy()
+        if distancia <= 0.01:
+            self.estado = "normal"
+            return
+
+        movimento = min(
+            self.velocidade_retorno * dt,
+            distancia
+        )
+
+        deslocamento = diferenca.normalize() * movimento
+
+        movimento_real = self.mover_com_colisoes(deslocamento)
+
+        bloqueado = (
+            movimento_real.length() + 0.01 < deslocamento.length()
+        )
+
+        if bloqueado:
             self.estado = "normal"
 
-        elif distancia > 0:
-            self.pos += diferenca.normalize() * movimento
+        elif self.pos.distance_to(self.posicao_retorno) <= 0.01:
+            self.estado = "normal"
 
     def aplicar_efeitos_dano(self, dt):
         self.tempo_flash = max(
@@ -276,11 +369,13 @@ class Inimigo(pygame.sprite.Sprite):
                 elif distancia > self.alcance:
 
                     if distancia > 0:
-                        self.pos += (
+                        movimento = (
                             direcao_player.normalize()
                             * self.velocidade
                             * dt
                         )
+
+                        self.mover_com_colisoes(movimento)
 
             else:
 
@@ -318,20 +413,25 @@ class Inimigo(pygame.sprite.Sprite):
 
             print("Inimigo derrotado!")
 
-            # DROP GARANTIDO ESPECÍFICO
-            if self.item is not None:
-                self.item["x"] = self.rect.centerx
-                self.item["y"] = self.rect.centery
-                return self.item
+            drops = []
 
-            # PÉTALA GARANTIDA OU ALEATÓRIA
+            for item in self.itens:
+                print(f"DROP DO INIMIGO: {item['nome']}")
+
+                drops.append({
+                    "nome": item["nome"],
+                    "x": self.rect.centerx,
+                    "y": self.rect.centery,
+                    "imagem": item["imagem"]
+                })
+
             if self.drop_aleatorio is not None:
 
                 if (
                     self.drop_garantido_aleatorio
                     or random.random() < self.chance_drop
                 ):
-                    return {
+                    drops.append({
                         "nome": self.drop_aleatorio,
                         "x": self.rect.centerx,
                         "y": self.rect.centery,
@@ -339,6 +439,8 @@ class Inimigo(pygame.sprite.Sprite):
                             f"assets/sprites/itensjogo/"
                             f"{self.drop_aleatorio}.png"
                         )
-                    }
+                    })
+
+            return drops if drops else None
 
         return None
