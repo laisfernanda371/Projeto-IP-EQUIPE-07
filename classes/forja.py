@@ -15,7 +15,7 @@ class Forja:
                     "lagrimaconceito"
                 ],
 
-                "imagem": pygame.transform.smoothscale(
+                "imagem": pygame.transform.scale(
                     pygame.image.load(
                         "assets/sprites/itensjogo/anelcamponesa.png"
                     ).convert_alpha(),
@@ -25,12 +25,12 @@ class Forja:
 
             "anel princesa": {
                 "ingredientes": [
-                    "carretelelfico",
-                    "esmeraldab",
+                    "carretel",
+                    "esmeralda",
                     "pedraambar"
                 ],
 
-                "imagem": pygame.transform.smoothscale(
+                "imagem": pygame.transform.scale(
                     pygame.image.load(
                         "assets/sprites/itensjogo/Anel Esmeralda das Vinhas.png"
                     ).convert_alpha(),
@@ -45,7 +45,7 @@ class Forja:
                     "petalalunar"
                 ],
 
-                "imagem": pygame.transform.smoothscale(
+                "imagem": pygame.transform.scale(
                     pygame.image.load(
                         "assets/sprites/itensjogo/anelmaga.png"
                     ).convert_alpha(),

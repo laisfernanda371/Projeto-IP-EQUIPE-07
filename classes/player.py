@@ -12,7 +12,8 @@ class Player(pygame.sprite.Sprite):
         super().__init__()
 
         # Atributos do jogador
-        self.health = 500
+        self.health = 100
+        self.health_maxima = 100
         self.velocidade = 200
         self.tamanho = tamanho_na_tela
 
@@ -148,7 +149,7 @@ class Player(pygame.sprite.Sprite):
         self.damage_call = curr_time
 
         if self.itime_count >= self.itime:
-            self.health -= dano
+            self.health = max(0, self.health - dano)
             self.itime_count %= self.itime
 
             # Ativa os efeitos visuais

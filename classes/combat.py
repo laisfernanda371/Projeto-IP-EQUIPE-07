@@ -7,7 +7,7 @@ class Combate:
     def __init__(self):
         self.dano = 25
         self.alcance = 60
-        self.cooldown = 500
+        self.cooldown = 350
         self.ultimo_ataque = 0
 
     def atacar(self, inimigos):
@@ -20,9 +20,9 @@ class Combate:
         inimigo_proximo = None
         menor_distancia = float("inf")
 
-        for inimigo in inimigos:
+        for inimigo in list(inimigos):
 
-            if inimigo.morto:
+            if inimigo.morto or not inimigo.alive():
                 continue
 
             distancia = pygame.Vector2(

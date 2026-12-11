@@ -46,6 +46,9 @@ class GerenciadorMapas:
         return self.mapa_atual
 
     def adicionar_sprite(self, mapa, sprite):
+        if mapa not in self.grupos_mapas:
+            return
 
-        if mapa in self.grupos_mapas:
-            self.grupos_mapas[mapa].add(sprite)
+        self.grupos_mapas[mapa].add(sprite)
+        if mapa == self.mapa_atual:
+            self.camera.add(sprite)

@@ -4,6 +4,9 @@ import pygame
 from classes.DynamicSolid import DynamicSolid
 
 
+_IMAGEM_ESQUELETO = None
+
+
 class Inimigo(pygame.sprite.Sprite):
 
     def __init__(
@@ -56,13 +59,14 @@ class Inimigo(pygame.sprite.Sprite):
         self.chance_drop = chance_drop
         self.drop_garantido_aleatorio = drop_garantido_aleatorio
 
-        caminho_sprite = "assets/sprites/Inimigos/Skeleton.png"
-        imagem_original = pygame.image.load(
-            caminho_sprite
-        ).convert_alpha()
+        global _IMAGEM_ESQUELETO
+        if _IMAGEM_ESQUELETO is None:
+            caminho_sprite = "assets/sprites/Inimigos/Skeleton.png"
+            imagem_original = pygame.image.load(caminho_sprite).convert_alpha()
+            area = imagem_original.get_bounding_rect()
+            _IMAGEM_ESQUELETO = imagem_original.subsurface(area).copy()
 
-        area = imagem_original.get_bounding_rect()
-        imagem_original = imagem_original.subsurface(area).copy()
+        imagem_original = _IMAGEM_ESQUELETO
 
         altura = int(player.image.get_height() * 0.9)
         proporcao = imagem_original.get_width() / imagem_original.get_height()
@@ -240,23 +244,20 @@ class Inimigo(pygame.sprite.Sprite):
         self.timer_cooldown = self.cooldown_ataque
 
     def atualizar_investida(self, dt):
-        movimento = min(
-            self.velocidade_investida * dt,
-            self.distancia_restante
-        )
-
+        movimento = min(self.velocidade_investida * dt, self.distancia_restante)
         deslocamento = self.direcao_investida * movimento
-
         movimento_real = self.mover_com_colisoes(deslocamento)
 
-        self.distancia_restante -= movimento_real.length()
+        self.distancia_restante = max(0, self.distancia_restante - movimento_real.length())
 
-        bloqueado = (
-            movimento_real.length() + 0.01 < deslocamento.length()
-        )
+        # Se a parede bloquear totalmente a investida, o inimigo encerra o movimento
+        # em vez de ficar preso tentando atravessar o obstáculo.
+        if movimento_real.length_squared() == 0:
+            self.estado = "normal"
+            self.timer_cooldown = max(self.timer_cooldown, 0.5)
+            return
 
-        if self.distancia_restante <= 0 or bloqueado:
-
+        if self.distancia_restante <= 0.01:
             hitbox = self.rect.inflate(20, 20)
 
             if hitbox.colliderect(self.player.rect):
@@ -272,22 +273,12 @@ class Inimigo(pygame.sprite.Sprite):
             self.estado = "normal"
             return
 
-        movimento = min(
-            self.velocidade_retorno * dt,
-            distancia
-        )
-
+        movimento = min(self.velocidade_retorno * dt, distancia)
         deslocamento = diferenca.normalize() * movimento
-
         movimento_real = self.mover_com_colisoes(deslocamento)
 
-        bloqueado = (
-            movimento_real.length() + 0.01 < deslocamento.length()
-        )
-
-        if bloqueado:
+        if movimento_real.length_squared() == 0:
             self.estado = "normal"
-
         elif self.pos.distance_to(self.posicao_retorno) <= 0.01:
             self.estado = "normal"
 
@@ -301,6 +292,10 @@ class Inimigo(pygame.sprite.Sprite):
             0,
             self.tempo_tremor - dt
         )
+
+        if self.tempo_flash <= 0 and self.tempo_tremor <= 0:
+            self.image = self.imagem_original
+            return
 
         imagem = self.imagem_original.copy()
 

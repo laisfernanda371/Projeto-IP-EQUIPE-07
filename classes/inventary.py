@@ -13,7 +13,7 @@ class Inventario:
     hud_original = pygame.image.load('assets/sprites/hud.png').convert_alpha()
     self.largura_hud = 500
     self.altura_hud = 204
-    self.hud_img = pygame.transform.smoothscale(hud_original, (self.largura_hud, self.altura_hud))
+    self.hud_img = pygame.transform.scale(hud_original, (self.largura_hud, self.altura_hud))
 
     # Centraliza no meio da tela
     self.x = (largura_tela - self.largura_hud) // 2
@@ -35,7 +35,7 @@ class Inventario:
         return True
       
     # Redimensiona automaticamente o ícone do item para caber dentro do slot/add item 1 slot vazio
-    icone_ajustado = pygame.transform.smoothscale(imagem_item, (self.tamanho_slot - 10, self.tamanho_slot - 10))
+    icone_ajustado = pygame.transform.scale(imagem_item, (self.tamanho_slot - 10, self.tamanho_slot - 10))
     for i in range(5):
       if self.slots[i] is None:
         self.slots[i] = {
@@ -46,6 +46,21 @@ class Inventario:
         }
         return True
     return False
+
+  def adicionar_item_prioritario(self, nome, imagem_item):
+    for slot in self.slots:
+      if slot is not None and slot["nome"] == nome:
+        slot["quantidade"] += 1
+        return True
+
+    ingredientes_anel_balkior = ["olhosbalkior", "podenebulosa", "petalalunar"]
+    for i, slot in enumerate(self.slots):
+      if slot is not None and slot["nome"] not in ingredientes_anel_balkior:
+        icone_ajustado = pygame.transform.scale(imagem_item, (self.tamanho_slot - 10, self.tamanho_slot - 10))
+        self.slots[i] = {"nome": nome, "imagem": icone_ajustado, "imagem_original": imagem_item, "quantidade": 1}
+        return True
+
+    return self.adicionar_item(nome, imagem_item)
 
   def remover_item(self):
     item = self.slots[self.slot_selecionado]

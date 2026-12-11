@@ -76,10 +76,11 @@ COLISOES = {
 ENTRADA_DUNGEON = pygame.Rect(935, 1090, 48, 30)
 SAIDA_DUNGEON = pygame.Rect(100, 100, 64, 64)
 
-PORTA_MASMORRA = pygame.Rect(1504, 690, 64, 40)
-VOLTA_DUNGEON = (1480, 730)
-SPAWN_MASMORRA = (740, 70)
-SAIDA_MASMORRA = pygame.Rect(686, 26, 37, 39)
+PORTA_MASMORRA = pygame.Rect(1450, 650, 150, 100)
+RAIO_INTERACAO_PORTA_MASMORRA = 150
+SPAWN_MASMORRA = (772, 80)
+SAIDA_MASMORRA = pygame.Rect(660, 10, 90, 80)
+VOLTA_VILA = (820, 1101)
 
 
 def pes_do_player(r):
@@ -143,16 +144,50 @@ def desenhar_brilho_bau(tela, camera, posicao, tempo):
     tela.blit(superficie, (0, 0))
 
 
+def processar_drops(ingredientes, gerenciador_coleta, gerenciador_mapas, mapa):
+    if not ingredientes:
+        return
+
+    if isinstance(ingredientes, dict):
+        ingredientes = [ingredientes]
+
+    for ingrediente in ingredientes:
+        item = gerenciador_coleta.adicionar_por_nome(ingrediente["nome"], int(ingrediente["x"] - 18), int(ingrediente["y"] - 18))
+        if item is not None:
+            gerenciador_mapas.adicionar_sprite(mapa, item)
+
+
+def desenhar_mensagem_casamento(tela, mensagem, alpha=255):
+    tela.fill((18, 18, 24))
+    fonte = pygame.font.Font(None, 48)
+    texto = fonte.render(mensagem, True, (255, 238, 190))
+    caixa = pygame.Rect(0, 0, min(tela.get_width() - 60, texto.get_width() + 80), 130)
+    caixa.center = tela.get_rect().center
+    pygame.draw.rect(tela, (35, 30, 42), caixa, border_radius=12)
+    pygame.draw.rect(tela, (190, 155, 95), caixa, 3, border_radius=12)
+    texto_rect = texto.get_rect(center=caixa.center)
+    tela.blit(texto, texto_rect)
+    tela.set_alpha(alpha)
+
+
+def desenhar_tela_morte(tela):
+    tela.fill((0, 0, 0))
+    fonte = pygame.font.Font(None, 76)
+    texto = fonte.render("Você Morreu", True, (205, 205, 205))
+    sombra = fonte.render("Você Morreu", True, (35, 35, 35))
+    rect = texto.get_rect(center=(tela.get_width() // 2, tela.get_height() // 2))
+    tela.blit(sombra, rect.move(3, 4))
+    tela.blit(texto, rect)
+
+
 menu = Menu()
 
-tela_vitoria = {
-    "princesa": TelaFinal("assets/sprites/vitoria.jpeg"),
-    "camponesa": TelaFinal("assets/sprites/vitoria_camponesa.jpeg"),
-    "jonassnow": TelaFinal("assets/sprites/vitoria_jonassnow.jpeg")
-}
-
 noiva_casada = None
-tela_derrota = TelaFinal("assets/sprites/derrota.jpeg")
+mensagem_casamento = ""
+tempo_vitoria = 0.0
+duracao_mensagem_casamento = 3.0
+duracao_transicao_casamento = 1.25
+bloqueio_saida_masmorra = False
 estado = "menu"
 
 clock = pygame.time.Clock()
@@ -163,6 +198,11 @@ while True:
     if estado == "jogo":
         if player.health <= 0:
             estado = "derrota"
+
+    if estado == "vitoria":
+        tempo_vitoria += dt
+        if tempo_vitoria >= duracao_mensagem_casamento + duracao_transicao_casamento:
+            estado = "menu"
 
     for event in pygame.event.get():
 
@@ -178,6 +218,7 @@ while True:
                 gerenciador_mapas = GerenciadorMapas(todas_sprites)
                 mapa_atual = "vila"
                 pode_trocar_mapa = True
+                bloqueio_saida_masmorra = False
 
                 menu_dungeon_ativo = False
                 fonte_botoes = pygame.font.Font(None, 36)
@@ -201,75 +242,42 @@ while True:
 
                 # PLAYER
                 player = Player(tamanho_na_tela=(90, 90))
-                player.rect.center = (958, 689)
+                player.rect.center = (1013, 689)
                 todas_sprites.add(player)
 
                 combate = Combate()
                 dialogo = Dialogo()
 
-                # POSIÇÕES DOS ESQUELETOS NA DUNGEON
-                posicoes_esqueletos = [
-                    (834, 245),
-                    (555.5, 359),
-                    (885, 436.5),
-                    (1115.5, 193.5),
-                    (924, 729.5),
-                    (1175, 860.5)
-                ]
+                # POSIÇÕES DOS ESQUELETOS EM CADA MAPA
+                posicoes_dungeon = [(834, 245), (555, 359), (885, 436), (1115, 193), (924, 729), (1175, 860)]
+                posicoes_masmorra = [(250, 300), (700, 300), (250, 650), (700, 650), (350, 1000), (700, 1000), (150, 160), (600, 150), (820, 250), (450, 780), (800, 1150), (650, 1200)]
 
-                # SORTEIA DOIS DROPS, PERMITINDO REPETIÇÃO
-                itens_disponiveis = [
-                    "podenebulosa",
-                    "petalalunar"
-                ]
+                # Olhos de Balkior ficam exclusivos no baú. Os outros oito ingredientes
+                # são distribuídos entre os monstros para não depender da sorte.
+                todos_os_itens = ["colheitasol", "ligoteanao", "lagrimaconceito", "petalalunar", "podenebulosa", "carretel", "esmeralda", "pedraambar"]
+                drops_garantidos_dungeon = ["colheitasol", "ligoteanao", "lagrimaconceito", "podenebulosa", "petalalunar", None]
+                drops_garantidos_masmorra = ["carretel", "esmeralda", "pedraambar", None, None, None, None, None, None, None, None, None]
+                inimigos_por_mapa = {"dungeon": [], "masmorra": []}
 
-                itens_disponiveis = [
-                    "podenebulosa",
-                    "petalalunar"
-                ]
-
-                itens_sorteados = random.sample(itens_disponiveis, k=2)
-
-                # Um dos dois ingredientes terá uma unidade extra
-                item_repetido = random.choice(itens_sorteados)
-
-                itens_sorteados.append(item_repetido)
-
-                # DISTRIBUI OS DROPS ENTRE OS ESQUELETOS
-                drops_por_indice = {}
-                quantidade_total = 2
-
-                for indice in range(5):
-                    drops_por_indice[indice] = []
-
-                for _ in range(quantidade_total):
-                    indice = random.randrange(5)
-                    drops_por_indice[indice].append("petalalunar")
-
-                drops_por_indice[5] = ["podenebulosa"]
-
-                drops_por_indice[5] = ["podenebulosa"]
-
-                print("Drops garantidos dos esqueletos:", drops_por_indice)
-
-                inimigos = []
-
-                for indice, posicao in enumerate(posicoes_esqueletos):
-                    drops = drops_por_indice.get(indice, [])
-
-                    inimigo = Inimigo(
-                        player,
-                        item_drops=drops,
-                        drop_aleatorio=None,
-                        colisoes=COLISOES["dungeon"]
-                    )
-
+                for indice, posicao in enumerate(posicoes_dungeon):
+                    drop = drops_garantidos_dungeon[indice]
+                    drops = [drop] if drop else []
+                    inimigo = Inimigo(player, item_drops=drops, drop_aleatorio=random.choice(todos_os_itens), chance_drop=0.20, colisoes=COLISOES["dungeon"])
                     inimigo.rect.center = posicao
                     inimigo.pos = pygame.Vector2(inimigo.rect.topleft)
                     inimigo.centro_patrulha = pygame.Vector2(inimigo.rect.center)
-
                     gerenciador_mapas.adicionar_sprite("dungeon", inimigo)
-                    inimigos.append(inimigo)
+                    inimigos_por_mapa["dungeon"].append(inimigo)
+
+                for indice, posicao in enumerate(posicoes_masmorra):
+                    drop = drops_garantidos_masmorra[indice]
+                    drops = [drop] if drop else []
+                    inimigo = Inimigo(player, item_drops=drops, drop_aleatorio=random.choice(todos_os_itens), chance_drop=0.20, colisoes=COLISOES["masmorra"])
+                    inimigo.rect.center = posicao
+                    inimigo.pos = pygame.Vector2(inimigo.rect.topleft)
+                    inimigo.centro_patrulha = pygame.Vector2(inimigo.rect.center)
+                    gerenciador_mapas.adicionar_sprite("masmorra", inimigo)
+                    inimigos_por_mapa["masmorra"].append(inimigo)
 
                 inventario = Inventario()
 
@@ -392,10 +400,12 @@ while True:
             if item_dropado is not None:
                 novo_item = Coletaveis(
                     nome=item_dropado["nome"],
-                    x=player.rect.x + 150,
-                    y=player.rect.y + 50,
+                    x=player.rect.centerx - 18,
+                    y=player.rect.centery - 18,
                     imagem_pronta=item_dropado["imagem_original"],
-                    tilesize=36
+                    tilesize=36,
+                    animar_drop=True,
+                    bloqueio_jogador=0.9
                 )
 
                 gerenciador_mapas.adicionar_sprite(mapa_atual, novo_item)
@@ -432,38 +442,15 @@ while True:
                             gerenciador_coleta.grupo_sprites = gerenciador_mapas.grupos_mapas[mapa_atual]
                             menu_dungeon_ativo = False
                             pode_trocar_mapa = False
+                            bloqueio_saida_masmorra = True
 
                     elif dialogo.ativo:
                         if not pergunta_forja_ativa:
                             dialogo.avancar()
 
                     else:
-                        ingredientes = combate.atacar(inimigos)
-
-                        if ingredientes:
-                            if isinstance(ingredientes, dict):
-                                ingredientes = [ingredientes]
-
-                            for ingrediente in ingredientes:
-                                nome = ingrediente["nome"]
-
-                                imagem = pygame.image.load(
-                                    ingrediente["imagem"]
-                                ).convert_alpha()
-
-                                adicionado = inventario.adicionar_item(nome, imagem)
-
-                                if adicionado:
-                                    mensagem_item = f"Você encontrou: {nome}!"
-                                    imagem_mensagem_item = pygame.transform.scale(
-                                        imagem,
-                                        (48, 48)
-                                    )
-                                    tempo_mensagem_item = 3
-
-                                    print(f"Você coletou: {nome}")
-                                else:
-                                    print(f"Inventário cheio! Não foi possível pegar {nome}.")
+                        ingredientes = combate.atacar(inimigos_por_mapa.get(mapa_atual, []))
+                        processar_drops(ingredientes, gerenciador_coleta, gerenciador_mapas, mapa_atual)
 
                 elif event.button == 3:
                     dialogo.fechar()
@@ -532,7 +519,10 @@ while True:
                                         resultado, fala = npc.entregar_anel(item["nome"])
 
                                         if resultado == "FINAL_CASAMENTO":
-                                            noiva_casada = npc.etiqueta  # diz qual tela de vitória mostrar
+                                            noiva_casada = npc.etiqueta
+                                            nomes_noivas = {"princesa": "Princesa", "camponesa": "Camponesa", "jonassnow": "Maga"}
+                                            mensagem_casamento = f"Você se casou com a {nomes_noivas.get(noiva_casada, 'Maga')}"
+                                            tempo_vitoria = 0.0
                                             estado = "vitoria"
                                         else:
                                             estado = "derrota"
@@ -545,14 +535,13 @@ while True:
 
 
 
-        # TELA DE VITÓRIA
+        # A mensagem de casamento e a transição para o menu são automáticas.
         elif estado == "vitoria":
-            if tela_vitoria[noiva_casada].verificar_clique(event):
-                estado = "menu"
+            pass
 
-        # TELA DE DERROTA
+        # TELA DE MORTE
         elif estado == "derrota":
-            if tela_derrota.verificar_clique(event):
+            if event.type == pygame.MOUSEBUTTONDOWN or (event.type == pygame.KEYDOWN and event.key in (pygame.K_RETURN, pygame.K_SPACE, pygame.K_ESCAPE)):
                 estado = "menu"
 
     # DESENHO
@@ -565,8 +554,13 @@ while True:
         pos_ant = player.rect.copy()
         todas_sprites.update(dt)
 
+        # Mantém o ataque funcionando enquanto o botão esquerdo estiver pressionado.
+        if pygame.mouse.get_pressed()[0] and not menu_dungeon_ativo and not dialogo.ativo:
+            ingredientes = combate.atacar(inimigos_por_mapa.get(mapa_atual, []))
+            processar_drops(ingredientes, gerenciador_coleta, gerenciador_mapas, mapa_atual)
+
         # ATUALIZA COLETÁVEIS
-        gerenciador_coleta.atualizar()
+        gerenciador_coleta.atualizar(dt)
 
         # NOTIFICAÇÃO DOS ITENS COLETADOS
         for item_coletado in gerenciador_coleta.itens_coletados:
@@ -627,7 +621,7 @@ while True:
                     mapa_atual = gerenciador_mapas.change_map(
                         "vila",
                         player,
-                        (900, 1101.5)
+                        VOLTA_VILA
                     )
 
                     gerenciador_coleta.grupo_sprites = gerenciador_mapas.grupos_mapas[mapa_atual]
@@ -642,13 +636,19 @@ while True:
 
                     gerenciador_coleta.grupo_sprites = gerenciador_mapas.grupos_mapas[mapa_atual]
                     pode_trocar_mapa = False
+                    bloqueio_saida_masmorra = True
 
             elif mapa_atual == "masmorra":
-                if player.rect.colliderect(SAIDA_MASMORRA):
+                centro_spawn_masmorra = pygame.Vector2(SPAWN_MASMORRA) + pygame.Vector2(player.rect.size) / 2
+                distancia_spawn = pygame.Vector2(player.rect.center).distance_to(centro_spawn_masmorra)
+                if bloqueio_saida_masmorra and distancia_spawn >= RAIO_INTERACAO_PORTA_MASMORRA * 2:
+                    bloqueio_saida_masmorra = False
+
+                if not bloqueio_saida_masmorra and player.rect.colliderect(SAIDA_MASMORRA):
                     mapa_atual = gerenciador_mapas.change_map(
-                        "dungeon",
+                        "vila",
                         player,
-                        VOLTA_DUNGEON
+                        VOLTA_VILA
                     )
 
                     gerenciador_coleta.grupo_sprites = gerenciador_mapas.grupos_mapas[mapa_atual]
@@ -823,9 +823,22 @@ while True:
             )
 
     elif estado == "vitoria":
-        tela_vitoria[noiva_casada].desenhar(tela)
+        tempo_transicao = max(0.0, tempo_vitoria - duracao_mensagem_casamento)
+        progresso = min(1.0, tempo_transicao / duracao_transicao_casamento)
+
+        if progresso > 0:
+            superficie_menu = pygame.Surface(tela.get_size())
+            menu.desenhar(superficie_menu)
+            superficie_menu.set_alpha(int(255 * progresso))
+            tela.fill((18, 18, 24))
+            tela.blit(superficie_menu, (0, 0))
+
+        superficie_mensagem = pygame.Surface(tela.get_size(), pygame.SRCALPHA)
+        desenhar_mensagem_casamento(superficie_mensagem, mensagem_casamento)
+        superficie_mensagem.set_alpha(int(255 * (1 - progresso)))
+        tela.blit(superficie_mensagem, (0, 0))
 
     elif estado == "derrota":
-        tela_derrota.desenhar(tela)
+        desenhar_tela_morte(tela)
 
     pygame.display.update()

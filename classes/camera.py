@@ -71,9 +71,23 @@ class Camera(pygame.sprite.Group):
         fundo_posicao = self.ground_rect.topleft - self.deslocamento
         self.vista.blit(self.fundo_imagem,fundo_posicao)
 
-        for sprite in sorted(self.sprites(),key=lambda sprite:sprite.rect.bottom):
+        for sprite in sorted(self.sprites(), key=lambda sprite: sprite.rect.bottom):
             posicao_tela = sprite.rect.topleft - self.deslocamento
-            self.vista.blit(sprite.image,posicao_tela)
+            self.vista.blit(sprite.image, posicao_tela)
+
+            if hasattr(sprite, "health") and hasattr(sprite, "health_maxima"):
+                largura_barra = max(30, int(sprite.rect.width * 0.75))
+                altura_barra = 5
+                x_barra = int(posicao_tela.x + (sprite.rect.width - largura_barra) / 2)
+                y_barra = int(posicao_tela.y - 9)
+                fundo_barra = pygame.Rect(x_barra, y_barra, largura_barra, altura_barra)
+                vida_atual = max(0, min(1, sprite.health / max(1, sprite.health_maxima)))
+                largura_vida = int(largura_barra * vida_atual)
+
+                pygame.draw.rect(self.vista, (35, 20, 20), fundo_barra)
+                if largura_vida > 0:
+                    pygame.draw.rect(self.vista, (220, 35, 35), (x_barra, y_barra, largura_vida, altura_barra))
+                pygame.draw.rect(self.vista, (10, 10, 10), fundo_barra, 1)
         #Amplia a vista para ocupar a janela completa
         pygame.transform.scale(self.vista, self.superficie_tela.get_size(), self.superficie_tela)
 
