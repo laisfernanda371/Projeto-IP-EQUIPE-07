@@ -21,6 +21,17 @@ class GerenciadorColeta:
             "esmeralda": "assets/sprites/itensjogo/esmeralda.png",
             "pedraambar": "assets/sprites/itensjogo/pedraambar.png"
         }
+        self.nomes_exibicao = {
+            "colheitasol": "Colheita do Sol",
+            "ligoteanao": "Lingote de Anão",
+            "lagrimaconceito": "Lágrima de Dragão Ancestral",
+            "olhosbalkior": "Olhos de Balkior",
+            "petalalunar": "Pétala Lunar",
+            "podenebulosa": "Pó de Nebulosa",
+            "carretel": "Carretel",
+            "esmeralda": "Esmeralda",
+            "pedraambar": "Pedra Âmbar"
+        }
 
     def adicionar(self, ingrediente):
         item = Coletaveis(nome=ingrediente["nome"], x=ingrediente["x"], y=ingrediente["y"], image_path=ingrediente["imagem"], tilesize=36, animar_drop=True, bloqueio_jogador=0.55)

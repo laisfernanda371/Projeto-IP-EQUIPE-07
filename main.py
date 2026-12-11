@@ -564,7 +564,8 @@ while True:
 
         # NOTIFICAÇÃO DOS ITENS COLETADOS
         for item_coletado in gerenciador_coleta.itens_coletados:
-            mensagem_item = f"Você encontrou: {item_coletado['nome']}!"
+            nome_exibicao = gerenciador_coleta.nomes_exibicao.get(item_coletado["nome"], item_coletado["nome"])
+            mensagem_item = f"Você encontrou: {nome_exibicao}!"
             imagem_mensagem_item = pygame.transform.scale(
                 item_coletado["imagem"],
                 (48, 48)
